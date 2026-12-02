@@ -9,10 +9,10 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
   const summary = [
     `FairFill · ${receipt.assetSymbol} ${receipt.versionSymbol}`,
     `${receipt.providerLabel} · ${receipt.originLabel}`,
-    `Pago ${receipt.amountInHuman} ${receipt.inputSymbol} (${formatUsd(receipt.paidUsd)} · ${formatLocal(receipt.paidLocal, receipt.localCurrency)})`,
-    `Ações equivalentes ${formatShares(receipt.sharesOut)} · M ${receipt.multiplier}`,
-    `Efetivo ${formatUsd(receipt.effUsd)} vs. ref ${formatUsd(receipt.refUsd)} (${receipt.refSource}, ${receipt.refClock})`,
-    `Desvio ${formatPct(receipt.deviation)} · guard ${receipt.verdict} @ ${receipt.thresholdPct}%`,
+    `Paid ${receipt.amountInHuman} ${receipt.inputSymbol} (${formatUsd(receipt.paidUsd)} · ${formatLocal(receipt.paidLocal, receipt.localCurrency)})`,
+    `Share-equivalents ${formatShares(receipt.sharesOut)} · M ${receipt.multiplier}`,
+    `Effective ${formatUsd(receipt.effUsd)} vs ref ${formatUsd(receipt.refUsd)} (${receipt.refSource}, ${receipt.refClock})`,
+    `Deviation ${formatPct(receipt.deviation)} · guard ${receipt.verdict} @ ${receipt.thresholdPct}%`,
     receipt.signature ? `Solana ${receipt.signature}` : null,
     receipt.riftOrderId ? `Rift ${receipt.riftOrderId} ${receipt.riftStatus ?? ""}` : null,
     receipt.disclaimer,
@@ -22,27 +22,33 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
 
   return (
     <article className="mx-auto max-w-2xl rounded-[28px] border border-line bg-panel p-6 shadow-card">
-      <p className="text-xs uppercase tracking-[0.22em] text-lime">Recibo</p>
+      <p className="text-xs uppercase tracking-[0.22em] text-lime">Receipt</p>
       <h1 className="mt-2 font-display text-4xl">
-        {receipt.assetSymbol} · {formatPct(receipt.deviation)} vs. justo
+        {receipt.assetSymbol} · {formatPct(receipt.deviation)} vs fair
       </h1>
       <p className="mt-1 text-mute">
-        {new Date(receipt.createdAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} BRT ·{" "}
-        {new Date(receipt.createdAt).toISOString()} 
+        {new Date(receipt.createdAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET
       </p>
-      {receipt.recorded ? <p className="mt-3 text-sm text-amber">A cotação de referência estava marcada como amostra gravada.</p> : null}
-      <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
-        <Field label="Versão" value={`${receipt.versionSymbol} · ${receipt.issuer}`} />
+      {receipt.recorded ? <p className="mt-3 text-sm text-amber">The reference quote was marked as a recorded sample.</p> : null}
+      <dl className="mt-6 grid gap-3 text-sm">
+        <Field label="Version" value={`${receipt.versionSymbol.toUpperCase()} · ${receipt.issuer}`} />
         <Field label="Mint" value={receipt.mint} mono />
-        <Field label="Rota" value={`${receipt.providerLabel} · ${receipt.originLabel}`} />
-        <Field label="Pago" value={`${receipt.amountInHuman} ${receipt.inputSymbol} · ${formatUsd(receipt.paidUsd)} · ${formatLocal(receipt.paidLocal, receipt.localCurrency)}`} />
-        <Field label="Ações equivalentes" value={`${formatShares(receipt.sharesOut)} (M ${receipt.multiplier})`} />
-        <Field label="Preço efetivo" value={formatUsd(receipt.effUsd)} />
-        <Field label="Referência" value={`${formatUsd(receipt.refUsd)} · ${receipt.refSource} · ${receipt.refClock} · ${phaseLabel(receipt.phase)}`} />
-        <Field label="Desvio" value={formatPct(receipt.deviation)} />
-        <Field label="Prêmio do token" value={receipt.premium == null ? "—" : formatPct(receipt.premium)} />
-        <Field label="Custo da rota" value={receipt.routeCost == null ? "—" : formatPct(receipt.routeCost)} />
-        <Field label="Guard" value={`${receipt.verdict} · limite ${receipt.thresholdPct.toLocaleString("pt-BR")}%`} />
+        <Field label="Route" value={`${receipt.providerLabel} · ${receipt.originLabel}`} />
+        <Field
+          label="Paid"
+          value={
+            receipt.localCurrency === "USD"
+              ? `${formatUsd(receipt.paidUsd)} · ${receipt.amountInHuman} ${receipt.inputSymbol}`
+              : `${formatUsd(receipt.paidUsd)} · ${formatLocal(receipt.paidLocal, receipt.localCurrency)} · ${receipt.amountInHuman} ${receipt.inputSymbol}`
+          }
+        />
+        <Field label="Share-equivalents" value={`${formatShares(receipt.sharesOut)} (M ${receipt.multiplier})`} />
+        <Field label="Effective price" value={formatUsd(receipt.effUsd)} />
+        <Field label="Reference" value={`${formatUsd(receipt.refUsd)} · ${receipt.refSource} · ${receipt.refClock} · ${phaseLabel(receipt.phase)}`} />
+        <Field label="Deviation" value={formatPct(receipt.deviation)} />
+        <Field label="Token premium" value={receipt.premium == null ? "—" : formatPct(receipt.premium)} />
+        <Field label="Route cost" value={receipt.routeCost == null ? "—" : formatPct(receipt.routeCost)} />
+        <Field label="Guard" value={`${receipt.verdict} · limit ${receipt.thresholdPct.toLocaleString("en-US")}%`} />
       </dl>
       {receipt.reasons.length > 0 ? (
         <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-mute">
@@ -61,10 +67,10 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
           </p>
         ) : null}
         {receipt.riftOrderId ? <p>Rift · {receipt.riftOrderId} · {receipt.riftStatus}</p> : null}
-        {receipt.depositTx ? <p className="break-all text-mute">Depósito {receipt.depositTx}</p> : null}
+        {receipt.depositTx ? <p className="break-all text-mute">Deposit {receipt.depositTx}</p> : null}
         {receipt.payoutTx ? (
           <p>
-            Entrega ·{" "}
+            Payout ·{" "}
             <a className="break-all text-lime underline" href={`https://solscan.io/tx/${receipt.payoutTx}`}>
               {receipt.payoutTx}
             </a>
@@ -78,7 +84,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
         }}
         className="mt-6 rounded-full bg-lime px-4 py-2 font-semibold text-ink"
       >
-        {copied ? "Resumo copiado" : "Copiar resumo"}
+        {copied ? "Summary copied" : "Copy summary"}
       </button>
       <p className="mt-4 text-xs text-mute">{receipt.disclaimer}</p>
       <p className="text-xs text-mute">
@@ -94,7 +100,7 @@ function Field({ label, value, mono = false }: { label: string; value: string; m
   return (
     <div>
       <dt className="text-mute">{label}</dt>
-      <dd className={mono ? "break-all text-xs" : ""}>{value}</dd>
+      <dd className={mono ? "break-all font-mono text-xs" : "break-words"}>{value}</dd>
     </div>
   );
 }

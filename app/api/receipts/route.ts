@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     if (!rateLimit(`receipt:${clientIp(request)}`, 20, 60_000)) {
-      throw new AppError(429, "RATE", "Muitos recibos.");
+      throw new AppError(429, "RATE", "Too many receipts.");
     }
     const body = receiptSchema.parse(await request.json());
     const snap = readSnapshot(body.snapshotToken);
@@ -24,10 +24,10 @@ export async function POST(request: Request) {
     return Response.json({ receipt, token: signReceipt(receipt) });
   } catch (error) {
     if (error instanceof Error && error.name === "ZodError") {
-      return Response.json({ error: "Pedido inválido.", code: "VALIDATION" }, { status: 400 });
+      return Response.json({ error: "Invalid request.", code: "VALIDATION" }, { status: 400 });
     }
     if (error instanceof Error && error.message.includes("assinatura")) {
-      return jsonError(new AppError(400, "BAD_SNAPSHOT", "Cotação inválida."));
+      return jsonError(new AppError(400, "BAD_SNAPSHOT", "Invalid quote."));
     }
     return jsonError(error);
   }

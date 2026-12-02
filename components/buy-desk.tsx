@@ -85,14 +85,14 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
       })
         .then(async (response) => {
           const body = (await response.json()) as RoutesResponse & { error?: string };
-          if (!response.ok) throw new Error(body.error || "Falha na cotação");
+          if (!response.ok) throw new Error(body.error || "Quote failed");
           setRoutes(body);
           setError(null);
-          if (refreshTick > 0) setNotice("Cotação atualizada.");
+          if (refreshTick > 0) setNotice("Quote refreshed.");
           setSelected((current) => (body.routes.some((route) => route.provider === current) ? current : body.routes[0]?.provider ?? current));
         })
         .catch((err: unknown) => {
-          setError(err instanceof Error ? err.message : "Falha na cotação");
+          setError(err instanceof Error ? err.message : "Quote failed");
         })
         .finally(() => setLoading(false));
     }, 600);
@@ -121,7 +121,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
   async function buy(route: RouteCard, verdict: GuardVerdict) {
     if (!route.snapshotToken || verdict.level === "BLOCK" || !route.available) return;
     if (!wallet.publicKey) {
-      setError("Conecte a Phantom para comprar. A cotação continua visível sem carteira.");
+      setError("Connect Phantom to buy. Quotes stay visible without a wallet.");
       return;
     }
     setBusy(true);
@@ -139,10 +139,10 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
         });
         const orderBody = (await ordered.json()) as { transaction?: string; requestId?: string; error?: string; outAmount?: string };
         if (!ordered.ok || !orderBody.transaction || !orderBody.requestId) {
-          throw new Error(orderBody.error || "O servidor não entregou a transação.");
+          throw new Error(orderBody.error || "The server did not return a transaction.");
         }
         const tx = VersionedTransaction.deserialize(bytesFromBase64(orderBody.transaction));
-        if (!wallet.signTransaction) throw new Error("Esta carteira não assina a transação.");
+        if (!wallet.signTransaction) throw new Error("This wallet cannot sign the transaction.");
         const signed = await wallet.signTransaction(tx);
         const executed = await fetch("/api/jupiter/execute", {
           method: "POST",
@@ -163,7 +163,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
           totalOutputAmount?: string;
         };
         if (!executed.ok || result.status === "Failed") {
-          throw new Error(result.error || `Jupiter recusou a execução${result.code ? ` (${result.code})` : ""}. Você pode cotar de novo.`);
+          throw new Error(result.error || `Jupiter rejected the execution${result.code ? ` (${result.code})` : ""}. You can quote again.`);
         }
         const rawOut = result.outputAmountResult || result.totalOutputAmount;
         const actualOutHuman = rawOut && version ? Number(rawOut) / 10 ** version.decimals : undefined;
@@ -182,7 +182,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
           }),
         });
         const body = (await created.json()) as { error?: string; order?: { id?: string } };
-        if (!created.ok || !body.order?.id) throw new Error(body.error || "A Rift não abriu a ordem.");
+        if (!created.ok || !body.order?.id) throw new Error(body.error || "Rift did not open the order.");
         localStorage.setItem(
           `ff:rift:${body.order.id}`,
           JSON.stringify({ snapshotToken: route.snapshotToken, thresholdPct: threshold }),
@@ -190,7 +190,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
         router.push(`/order/${body.order.id}`);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha na compra");
+      setError(err instanceof Error ? err.message : "Buy failed");
     } finally {
       setBusy(false);
     }
@@ -203,7 +203,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
       body: JSON.stringify({ snapshotToken, thresholdPct: threshold, ...extra }),
     });
     const body = (await response.json()) as { receipt?: { id: string }; token?: string; error?: string };
-    if (!response.ok || !body.receipt || !body.token) throw new Error(body.error || "Não foi possível gravar o recibo.");
+    if (!response.ok || !body.receipt || !body.token) throw new Error(body.error || "Could not save the receipt.");
     const stored = JSON.parse(localStorage.getItem("ff:receipts") || "[]") as unknown[];
     stored.unshift(body.receipt);
     localStorage.setItem("ff:receipts", JSON.stringify(stored.slice(0, 20)));
@@ -211,7 +211,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
   }
 
   if (!version) {
-    return <p className="text-mute">Não há versão Solana para comprar.</p>;
+    return <p className="text-mute">There is no Solana version to buy.</p>;
   }
 
   const panelVerdict = selectedCard?.route.available ? selectedCard.verdict : null;
@@ -223,12 +223,12 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-4xl">Comprar {version.symbol.toUpperCase()}</h1>
+          <h1 className="font-display text-4xl">Buy {version.symbol.toUpperCase()}</h1>
           <p className="text-mute">{version.issuerName}</p>
         </div>
         <div className="text-right">
           <p className="text-xs uppercase tracking-widest text-mute">{phaseLabel(phase.phase)}</p>
-          <p className="num font-display text-3xl">{ref.value != null ? formatUsd(ref.value) : "sem ref."}</p>
+          <p className="num font-display text-3xl">{ref.value != null ? formatUsd(ref.value) : "no ref."}</p>
           <p className="text-sm text-mute">
             {ref.sourceLabel}
             {ref.timestamp ? ` · ${formatClock(ref.timestamp)} · ${formatAge(ref.timestamp, now)}` : ""}
@@ -238,7 +238,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
 
       {(asset.recorded || routes?.recorded || ref.recorded) && (
         <p className="mt-4 rounded-2xl border border-amber/40 bg-amber/10 px-4 py-3 text-sm text-amber">
-          Há dado gravado nesta tela. O rótulo fica visível de propósito: não é uma cotação fabricada, é uma amostra antiga.
+          Some figures on this screen are a recorded sample. The label stays visible on purpose: it is an old sample, not a made-up quote.
         </p>
       )}
 
@@ -251,7 +251,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
             className={`rounded-full border px-3 py-1.5 text-sm ${item.mint === version.mint ? "border-lime bg-lime text-ink" : "border-line"}`}
           >
             {item.symbol.toUpperCase()}
-            <span className="ml-1 opacity-70">{item.issuerName}</span>
+            <span className="ml-1 opacity-70"> · {item.issuerName}</span>
           </button>
         ))}
       </div>
@@ -259,7 +259,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
       <div className="mt-6 grid gap-4 lg:grid-cols-[280px_1fr]">
         <section className="space-y-4 rounded-3xl border border-line bg-panel p-4">
           <label className="block text-sm">
-            Valor
+            Amount
             <input
               inputMode="decimal"
               value={amount}
@@ -268,10 +268,10 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
             />
           </label>
           <p className="text-sm text-mute">
-            {routes ? `≈ ${formatUsd(routes.amountUsd)} · 1 USDT = ${formatLocal(routes.fx.brl, "BRL")}` : "Convertido pela CoinGecko"}
+            {routes ? `≈ ${formatUsd(routes.amountUsd)} · 1 USDT = ${formatLocal(routes.fx.brl, "BRL")}` : "Converted with CoinGecko"}
           </p>
           <div>
-            <p className="text-sm">Pagar com</p>
+            <p className="text-sm">Pay with</p>
             <div className="mt-2 flex flex-col gap-2">
               {ORIGINS.map((origin) => (
                 <button
@@ -286,7 +286,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
             </div>
           </div>
           <label className="block text-sm">
-            Limiar do guard: {threshold.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}%
+            Guard limit: {threshold.toLocaleString("en-US", { minimumFractionDigits: 1 })}%
             <input
               type="range"
               min={0.1}
@@ -297,7 +297,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
               className="mt-2 w-full"
             />
           </label>
-          <p className="text-xs text-mute">Subir o limite libera rotas mais caras e fica registrado no recibo. Não há um “ignorar” escondido.</p>
+          <p className="text-xs text-mute">Raising the limit allows more expensive routes and is written on the receipt. There is no hidden override.</p>
         </section>
 
         <div className="space-y-4">
@@ -306,7 +306,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
               <p className="text-xs uppercase tracking-[0.2em]">Guard</p>
               <h2 className="font-display text-4xl">{verdictHeadline(panelVerdict.level)}</h2>
               {panelVerdict.reasons.length === 0 ? (
-                <p className="mt-2 text-sm text-paper">Desvio dentro da metade do limite, pool utilizável, referência aceita.</p>
+                <p className="mt-2 text-sm text-paper">Deviation is inside half the limit, the pool is usable, and the reference is accepted.</p>
               ) : (
                 <ul className="mt-2 space-y-1 text-sm text-paper">
                   {panelVerdict.reasons.map((reason) => (
@@ -323,21 +323,21 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
               onClick={() => setSelected(passing.route.provider)}
               className="w-full rounded-2xl border border-mint/40 bg-mint/10 px-4 py-3 text-left text-sm"
             >
-              A rota mais barata está bloqueada. A alternativa que passa é {passing.route.label} ({passing.route.deviation != null ? formatPct(passing.route.deviation) : "sem desvio"}).
+              The cheapest route is blocked. The one that passes is {passing.route.label} ({passing.route.deviation != null ? formatPct(passing.route.deviation) : "no deviation"}).
             </button>
           ) : null}
 
           <p className="text-sm text-mute">
             {ORIGINS.find((item) => item.id === originId)?.chain === "solana"
-              ? "As duas primeiras cartas partem da Solana. A Rift, neste caso, não está trazendo fundos de outra rede. Na perna Solana ela pode usar o próprio Jupiter."
-              : "A primeira carta é o preço se o USDC já estivesse na Solana, via Jupiter. A segunda traz o dinheiro de outra rede via Rift. Numa cotação saudável, a diferença é sobretudo esse custo — a Rift pode usar o Jupiter só na última perna."}
+              ? "The first two cards both start on Solana. Rift is not bridging funds in from another chain here. It may still use Jupiter for the Solana leg."
+              : "The first card is the price if the USDC were already on Solana, via Jupiter. The second brings the money in from another chain via Rift. On a healthy quote the gap is mostly that cost — Rift can use Jupiter only on the last leg."}
           </p>
-          {loading ? <p className="text-sm text-mute">Cotando a Solana local e a vinda de outra rede…</p> : null}
+          {loading ? <p className="text-sm text-mute">Quoting Solana locally and the cross-chain arrival…</p> : null}
           {notice ? <p className="text-sm text-amber">{notice}</p> : null}
           {error ? (
             <p className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
               {error}{" "}
-              {!wallet.connected ? <span>Use Conectar Phantom no topo.</span> : null}
+              {!wallet.connected ? <span>Use Connect Phantom in the header.</span> : null}
             </p>
           ) : null}
 
@@ -355,76 +355,79 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
                     <p className="text-xs uppercase tracking-widest text-mute">{route.label}</p>
                     <p className="mt-1 text-sm text-mute">{route.detail}</p>
                     {route.anomalous ? (
-                      <p className="mt-3 font-display text-3xl leading-tight text-coral">Cotação anômala, bloqueada</p>
+                      <p className="mt-3 font-display text-3xl leading-tight text-coral">Anomalous quote, blocked</p>
                     ) : route.available && route.deviation != null ? (
                       <p className={`num mt-3 font-display text-4xl ${verdict.level === "BLOCK" ? "text-coral" : verdict.level === "WARN" ? "text-amber" : "text-mint"}`}>
                         {formatPct(route.deviation)}
                       </p>
                     ) : (
-                      <p className="mt-3 font-display text-3xl text-mute">Sem rota</p>
+                      <p className="mt-3 font-display text-3xl text-mute">No route</p>
                     )}
-                    <p className="text-sm text-mute">{route.anomalous ? route.anomalousReason : "custo total vs. preço justo"}</p>
+                    <p className="text-sm text-mute">{route.anomalous ? route.anomalousReason : "all-in cost vs fair price"}</p>
                   </button>
                   {route.available ? (
                     <dl className="mt-3 space-y-1 text-sm">
                       <div className="flex justify-between gap-3">
-                        <dt className="text-mute">Ações equivalentes</dt>
+                        <dt className="text-mute">Share-equivalents</dt>
                         <dd className="num">{route.sharesOut != null ? formatShares(route.sharesOut) : "—"}</dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-mute">Efetivo</dt>
+                        <dt className="text-mute">Effective</dt>
                         <dd className="num text-right">
                           {route.effUsd != null ? formatUsd(route.effUsd) : "—"}
                           {local != null ? <span className="block text-mute">{formatLocal(local, currency === "USD" ? "BRL" : currency)}</span> : null}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-mute">Pago</dt>
-                        <dd className="num">{formatUsd(route.amountInUsd)} em {route.amountInHuman} {route.inputSymbol}</dd>
+                        <dt className="text-mute">You pay</dt>
+                        <dd className="num text-right">
+                          {formatUsd(route.amountInUsd)}
+                          <span className="block text-mute">{route.amountInHuman} {route.inputSymbol}</span>
+                        </dd>
                       </div>
                       {route.premium != null ? (
                         <div className="flex justify-between gap-3">
-                          <dt className="text-mute">Prêmio do token</dt>
+                          <dt className="text-mute">Token premium</dt>
                           <dd className="num">{formatPct(route.premium)}</dd>
                         </div>
                       ) : null}
                       {route.routeCost != null ? (
                         <div className="flex justify-between gap-3">
-                          <dt className="text-mute">Custo da rota</dt>
+                          <dt className="text-mute">Route cost</dt>
                           <dd className="num">{formatPct(route.routeCost)}</dd>
                         </div>
                       ) : null}
                       {route.feeBps != null ? (
                         <div className="flex justify-between gap-3">
-                          <dt className="text-mute">Taxa da plataforma</dt>
+                          <dt className="text-mute">Platform fee</dt>
                           <dd className="num">{route.feeBps} bps{route.feeUsd != null ? ` · ${formatUsd(route.feeUsd)}` : ""}</dd>
                         </div>
                       ) : null}
                       {route.priceImpactPct != null ? (
                         <div className="flex justify-between gap-3">
-                          <dt className="text-mute">Impacto</dt>
+                          <dt className="text-mute">Impact</dt>
                           <dd className="num">{route.priceImpactPct.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%</dd>
                         </div>
                       ) : null}
                       {route.executionCostUsd != null ? (
                         <div className="flex justify-between gap-3">
-                          <dt className="text-mute">Custo de execução</dt>
+                          <dt className="text-mute">Execution cost</dt>
                           <dd className="num">{formatUsd(route.executionCostUsd)}</dd>
                         </div>
                       ) : null}
                       <div className="flex justify-between gap-3">
-                        <dt className="text-mute">Tempo</dt>
+                        <dt className="text-mute">Time</dt>
                         <dd>{route.etaLabel}</dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-mute">Válida por</dt>
+                        <dt className="text-mute">Valid for</dt>
                         <dd className="num">{route.expiresAt ? `${Math.max(0, Math.round((route.expiresAt - now) / 1000))} s` : "—"}</dd>
                       </div>
                     </dl>
                   ) : (
                     <p className="mt-3 text-sm text-mute">{route.unavailableReason}</p>
                   )}
-                  {route.recorded ? <p className="mt-2 text-xs text-amber">Amostra gravada</p> : null}
+                  {route.recorded ? <p className="mt-2 text-xs text-amber">Recorded sample</p> : null}
                   {route.venues.length > 0 ? <p className="mt-2 text-xs text-mute">{route.venues.join(" → ")}</p> : null}
                   <button
                     type="button"
@@ -433,18 +436,18 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
                     className="mt-4 rounded-full bg-lime px-4 py-2 font-semibold text-ink disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-mute"
                   >
                     {!route.available
-                      ? "Sem rota"
+                      ? "No route"
                       : route.anomalous
-                        ? "Cotação anômala, bloqueada"
+                        ? "Anomalous quote, blocked"
                       : !route.executable
-                        ? "Só comparação"
+                        ? "Comparison only"
                         : verdict.level === "BLOCK"
-                          ? "Bloqueado"
+                          ? "Blocked"
                           : busy
-                            ? "Assinando…"
+                            ? "Signing…"
                             : route.provider === "jupiter"
-                              ? "Assinar na Phantom"
-                              : "Abrir ordem Rift"}
+                              ? "Sign in Phantom"
+                              : "Open Rift order"}
                   </button>
                 </article>
               );
@@ -452,7 +455,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
           </div>
           <p className="text-xs text-mute">
             <a className="underline decoration-lime/50" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a>
-            {version.pool.source === "geckoterminal" || version.pool.source === "recorded" ? " · Powered by GeckoTerminal" : ""}. A cotação da Rift é indicativa e não tem teto de slippage.
+            {version.pool.source === "geckoterminal" || version.pool.source === "recorded" ? " · Powered by GeckoTerminal" : ""}. A Rift quote is indicative and has no slippage cap.
           </p>
         </div>
       </div>

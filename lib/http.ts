@@ -23,8 +23,8 @@ export class HttpError extends Error {
 
 export function assertPublicHttps(url: string): URL {
   const parsed = new URL(url);
-  if (parsed.protocol !== "https:") throw new Error("Somente HTTPS");
-  if (!ALLOWED.has(parsed.hostname)) throw new Error(`Host não permitido: ${parsed.hostname}`);
+  if (parsed.protocol !== "https:") throw new Error("HTTPS only");
+  if (!ALLOWED.has(parsed.hostname)) throw new Error(`Host not allowed: ${parsed.hostname}`);
   return parsed;
 }
 

@@ -18,28 +18,28 @@ function VersionCard({ asset, version }: { asset: AssetView; version: VersionVie
           <h2 className="font-display text-3xl">{version.symbol.toUpperCase()}</h2>
         </div>
         {version.restricted ? (
-          <span className="rounded-full bg-coral/15 px-2 py-1 text-xs text-coral">Restrito</span>
+          <span className="rounded-full bg-coral/15 px-2 py-1 text-xs text-coral">Restricted</span>
         ) : null}
       </div>
       <p className={`num mt-4 font-display text-4xl ${premiumTone(version.premium)}`}>
-        {version.premium == null ? "sem pool" : formatPct(version.premium)}
+        {version.premium == null ? "no pool" : formatPct(version.premium)}
       </p>
-      <p className="text-sm text-mute">prêmio vs. ação × multiplicador {version.multiplier.toLocaleString("pt-BR", { maximumFractionDigits: 4 })}</p>
+      <p className="text-sm text-mute">premium vs stock × multiplier {version.multiplier.toLocaleString("en-US", { maximumFractionDigits: 4 })}</p>
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div>
-          <dt className="text-mute">Preço no pool</dt>
+          <dt className="text-mute">Pool price</dt>
           <dd className="num">{version.pool.priceUsd != null ? formatUsd(version.pool.priceUsd) : "—"}</dd>
         </div>
         <div>
-          <dt className="text-mute">Justo do token</dt>
+          <dt className="text-mute">Fair token price</dt>
           <dd className="num">{version.fairTokenUsd != null ? formatUsd(version.fairTokenUsd) : "—"}</dd>
         </div>
         <div>
-          <dt className="text-mute">Liquidez</dt>
-          <dd className="num">{version.pool.liquidityUsd != null ? formatCompactUsd(version.pool.liquidityUsd) : "indisponível"}</dd>
+          <dt className="text-mute">Liquidity</dt>
+          <dd className="num">{version.pool.liquidityUsd != null ? formatCompactUsd(version.pool.liquidityUsd) : "unavailable"}</dd>
         </div>
         <div>
-          <dt className="text-mute">Volume 24h</dt>
+          <dt className="text-mute">24h volume</dt>
           <dd className="num">{version.pool.volume24hUsd != null ? formatCompactUsd(version.pool.volume24hUsd) : "—"}</dd>
         </div>
       </dl>
@@ -51,7 +51,7 @@ function VersionCard({ asset, version }: { asset: AssetView; version: VersionVie
         href={`/buy/${asset.rwaId}?mint=${version.mint}`}
         className="mt-4 rounded-full bg-lime px-4 py-2 text-center font-semibold text-ink"
       >
-        Comparar rotas
+        Compare routes
       </Link>
     </article>
   );
@@ -62,19 +62,19 @@ export function AssetScreen({ asset }: { asset: AssetView }) {
     <div>
       {asset.recorded ? (
         <p className="mb-4 rounded-2xl border border-amber/40 bg-amber/10 px-4 py-3 text-sm text-amber">
-          Parte destes dados é amostra gravada{asset.recordedAt ? ` (${formatClock(Date.parse(asset.recordedAt))} BRT)` : ""}. Não é cotação ao vivo.
+          Some of this data is a recorded sample{asset.recordedAt ? ` (${formatClock(Date.parse(asset.recordedAt))})` : ""}. It is not a live quote.
         </p>
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm uppercase tracking-[0.18em] text-lime">{asset.symbol}</p>
           <h1 className="font-display text-4xl sm:text-5xl">{asset.name}</h1>
-          <p className="mt-2 text-mute">{asset.versions.length} versões com mint na Solana</p>
+          <p className="mt-2 text-mute">{asset.versions.length} versions with a Solana mint</p>
         </div>
         <div className="rounded-3xl border border-line bg-panel px-4 py-3">
           <p className="text-xs uppercase tracking-widest text-mute">{phaseLabel(asset.phase.phase)}</p>
           <p className="num font-display text-3xl">
-            {asset.ref.value != null ? formatUsd(asset.ref.value) : "sem referência"}
+            {asset.ref.value != null ? formatUsd(asset.ref.value) : "no reference"}
           </p>
           <p className="max-w-[18rem] text-sm text-mute">
             {asset.ref.sourceLabel}
@@ -86,7 +86,7 @@ export function AssetScreen({ asset }: { asset: AssetView }) {
 
       {asset.versions.length === 0 ? (
         <p className="mt-8 rounded-3xl border border-line bg-panel p-6 text-mute">
-          A CoinGecko não listou uma versão deste ativo na Solana.
+          CoinGecko did not list a Solana version of this asset.
         </p>
       ) : (
         <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -99,7 +99,7 @@ export function AssetScreen({ asset }: { asset: AssetView }) {
         <a className="underline decoration-lime/50" href="https://www.coingecko.com/en/api">
           Data by CoinGecko API
         </a>
-        . O preço de referência da ação não é o consenso tokenizado, salvo quando ele é a única fonte — e nesse caso o guard não emite OK.
+        . The stock reference is not the tokenized consensus, unless that is the only source — and then the guard will not return OK.
       </p>
     </div>
   );

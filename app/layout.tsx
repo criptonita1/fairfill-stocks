@@ -13,12 +13,12 @@ export const metadata: Metadata = {
     default: "FairFill Stocks",
     template: "%s · FairFill",
   },
-  description: "Compare versões tokenizadas de ações na Solana e bloqueie a compra quando o preço foge do justo.",
+  description: "Check whether a tokenized stock on Solana is fairly priced before you buy, from any chain.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="en">
       <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>
         <Providers>
           <Header />

@@ -18,10 +18,10 @@ export function ReceiptFallback({ id }: { id: string }) {
   if (missing) {
     return (
       <p className="text-mute">
-        Este navegador não tem o recibo {id}. Abra o link com o token assinado, ou gere o recibo de novo depois da execução.
+        This browser does not have receipt {id}. Open the signed link, or build the receipt again after execution.
       </p>
     );
   }
-  if (!receipt) return <p className="text-mute">Carregando recibo…</p>;
+  if (!receipt) return <p className="text-mute">Loading receipt…</p>;
   return <ReceiptView receipt={receipt} />;
 }

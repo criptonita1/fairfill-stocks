@@ -123,7 +123,7 @@ export async function resolveReference(input: {
     alternatives.push({
       kind: "yahoo",
       source: "yahoo",
-      label: "Yahoo Finance (último negócio)",
+      label: "Yahoo Finance (last print)",
       value: yahoo.data.price,
       timestamp: yahoo.data.ts * 1000,
       proxy: false,
@@ -135,7 +135,7 @@ export async function resolveReference(input: {
     alternatives.push({
       kind: "hyperliquid",
       source: "hyperliquid",
-      label: "Hyperliquid HIP-3 (proxy perp)",
+      label: "Hyperliquid HIP-3 (perp proxy)",
       value: hl.price,
       timestamp: now,
       proxy: true,
@@ -147,7 +147,7 @@ export async function resolveReference(input: {
     alternatives.push({
       kind: "coingecko-consensus",
       source: "coingecko-consensus",
-      label: "CoinGecko consenso tokenizado",
+      label: "CoinGecko tokenized consensus",
       value: input.consensus,
       timestamp: input.consensusUpdatedMs,
       proxy: false,
@@ -175,7 +175,7 @@ export async function resolveReference(input: {
   const ref: RefView = {
     value: primary?.value ?? null,
     source: primary?.kind ?? "none",
-    sourceLabel: primary?.label ?? "Sem referência",
+    sourceLabel: primary?.label ?? "No reference",
     timestamp: primary?.timestamp ?? null,
     isProxy: primary?.proxy ?? false,
     isActionPrice: primary?.action ?? false,

@@ -17,7 +17,7 @@ export function WalletButton() {
     try {
       await phantom.adapter.connect();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível conectar a Phantom.");
+      setError(err instanceof Error ? err.message : "Could not connect Phantom.");
     }
   }
 
@@ -39,9 +39,9 @@ export function WalletButton() {
       <button
         type="button"
         onClick={() => void connectPhantom()}
-        className="rounded-full bg-lime px-3 py-1.5 text-sm font-semibold text-ink hover:bg-white"
+        className="whitespace-nowrap rounded-full bg-lime px-3 py-1.5 text-sm font-semibold text-ink hover:bg-white"
       >
-        {connecting ? "Conectando…" : "Conectar Phantom"}
+        {connecting ? "Connecting…" : "Connect Phantom"}
       </button>
       {error ? <span className="max-w-48 text-right text-xs text-coral">{error}</span> : null}
     </span>

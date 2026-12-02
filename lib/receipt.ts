@@ -64,7 +64,7 @@ export function buildReceipt(snap: QuoteSnapshot, thresholdPct: number, facts: E
     riftStatus: facts.riftStatus ?? null,
     depositTx: facts.depositTx ?? null,
     payoutTx: facts.payoutTx ?? null,
-    disclaimer: "Informação de preço, não é recomendação de investimento. Data by CoinGecko API.",
+    disclaimer: "Price information, not a recommendation to buy. Data by CoinGecko API.",
   };
 }
 
@@ -74,6 +74,6 @@ export function signReceipt(receipt: Receipt): string {
 
 export function readReceipt(token: string): Receipt {
   const receipt = verifyPayload<Receipt>(snapshotSecret(), token);
-  if (!receipt?.id || !receipt.mint) throw new Error("recibo inválido");
+  if (!receipt?.id || !receipt.mint) throw new Error("invalid receipt");
   return receipt;
 }

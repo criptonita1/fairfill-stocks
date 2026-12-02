@@ -21,5 +21,5 @@ export function jsonError(error: unknown): Response {
   if (message.includes("SNAPSHOT_SECRET") || message.includes("COINGECKO_")) {
     return Response.json({ error: message, code: "CONFIG" }, { status: 500 });
   }
-  return Response.json({ error: "Não foi possível consultar os dados agora. Tente de novo em alguns segundos.", code: "UPSTREAM" }, { status: 502 });
+  return Response.json({ error: "The data source did not answer. Try again in a few seconds.", code: "UPSTREAM" }, { status: 502 });
 }

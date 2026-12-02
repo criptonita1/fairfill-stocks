@@ -7,35 +7,40 @@ import { riftIdSchema } from "@/lib/schemas";
 export const dynamic = "force-dynamic";
 
 const STATUS_COPY: Record<string, string> = {
-  awaiting_deposit: "Aguardando o depósito. Envie o valor exato para o endereço abaixo.",
-  funded: "Depósito visto. A rota vai começar.",
-  underfunded: "O valor recebido ficou abaixo do pedido. Não envie um complemento sem conferir a Rift — o estado pode ir para reembolso.",
-  executing: "Rota em execução.",
-  delivered: "Entregue na Solana.",
-  refunded: "Reembolsado. O token não foi entregue.",
-  expired: "A ordem expirou antes do depósito.",
-  frozen: "Ordem congelada pela Rift. Não envie outro depósito; acompanhe o status com eles.",
+  awaiting_deposit: "Waiting for the deposit. Send the exact amount to the address below.",
+  funded: "Deposit seen. The route is about to start.",
+  underfunded: "The amount received was short. Do not top it up without checking Rift — the order may refund.",
+  executing: "Route is executing.",
+  delivered: "Delivered on Solana.",
+  refunded: "Refunded. The token was not delivered.",
+  expired: "The order expired before the deposit arrived.",
+  frozen: "Rift froze the order. Do not send another deposit; follow up with them.",
 };
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     if (!rateLimit(`rift-status:${clientIp(request)}`, 30, 60_000)) {
-      throw new AppError(429, "RATE", "Muitas consultas de status.");
+      throw new AppError(429, "RATE", "Too many status checks.");
     }
     const { id } = await context.params;
     const parsed = riftIdSchema.safeParse(id);
-    if (!parsed.success) throw new AppError(400, "ID", "Identificador de ordem inválido.");
+    if (!parsed.success) throw new AppError(400, "ID", "Invalid order id.");
     try {
       const order = await riftGetOrder(parsed.data);
       const status = typeof order.status === "string" ? order.status : "unknown";
       return Response.json({
         order,
         status,
-        message: STATUS_COPY[status] ?? "Status desconhecido. Atualize de novo em alguns segundos.",
+        message: STATUS_COPY[status] ?? "Unknown status. Refresh again in a few seconds.",
       });
     } catch (error) {
-      if (error instanceof HttpError && error.status === 404) {
-        throw new AppError(404, "NOT_FOUND", "Ordem não encontrada na Rift.");
+      if (error instanceof HttpError) {
+        const missing = error.status === 404 || error.status === 400 || error.status === 422;
+        throw new AppError(
+          missing ? 404 : 502,
+          missing ? "NOT_FOUND" : "UPSTREAM",
+          missing ? "No Rift order with that id. This page only tracks an order created from the buy desk." : "Rift did not return the order status. Try again in a few seconds.",
+        );
       }
       throw error;
     }

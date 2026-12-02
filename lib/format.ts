@@ -1,7 +1,9 @@
 import type { Currency, MarketPhase } from "./types";
 
+const LOCALE = "en-US";
+
 export function formatUsd(value: number, digits = 2): string {
-  return value.toLocaleString("pt-BR", {
+  return value.toLocaleString(LOCALE, {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: digits,
@@ -10,7 +12,7 @@ export function formatUsd(value: number, digits = 2): string {
 }
 
 export function formatLocal(value: number, currency: Currency, digits = 2): string {
-  return value.toLocaleString("pt-BR", {
+  return value.toLocaleString(LOCALE, {
     style: "currency",
     currency,
     minimumFractionDigits: digits,
@@ -20,10 +22,10 @@ export function formatLocal(value: number, currency: Currency, digits = 2): stri
 
 export function formatCompactUsd(value: number): string {
   if (value >= 1_000_000) {
-    return `US$ ${(value / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi`;
+    return `$${(value / 1_000_000).toLocaleString(LOCALE, { maximumFractionDigits: 2 })}M`;
   }
   if (value >= 10_000) {
-    return `US$ ${(value / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+    return `$${(value / 1_000).toLocaleString(LOCALE, { maximumFractionDigits: 1 })}K`;
   }
   return formatUsd(value, value < 100 ? 2 : 0);
 }
@@ -31,41 +33,42 @@ export function formatCompactUsd(value: number): string {
 export function formatPct(fraction: number, digits = 2): string {
   const pct = fraction * 100;
   const sign = pct > 0 ? "+" : "";
-  return `${sign}${pct.toLocaleString("pt-BR", {
+  return `${sign}${pct.toLocaleString(LOCALE, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}%`;
 }
 
 export function formatShares(value: number): string {
-  return value.toLocaleString("pt-BR", { maximumFractionDigits: 4, minimumFractionDigits: 2 });
+  return value.toLocaleString(LOCALE, { maximumFractionDigits: 4, minimumFractionDigits: 2 });
 }
 
-export function formatClock(tsMs: number | null, timeZone = "America/Sao_Paulo"): string {
-  if (tsMs == null) return "sem horário";
-  return new Intl.DateTimeFormat("pt-BR", {
+export function formatClock(tsMs: number | null, timeZone = "America/New_York"): string {
+  if (tsMs == null) return "unknown time";
+  const clock = new Intl.DateTimeFormat(LOCALE, {
     timeZone,
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    day: "2-digit",
-    month: "2-digit",
+    month: "short",
+    day: "numeric",
   }).format(new Date(tsMs));
+  return `${clock} ET`;
 }
 
 export function formatAge(tsMs: number | null, now = Date.now()): string {
-  if (tsMs == null) return "horário desconhecido";
+  if (tsMs == null) return "unknown time";
   const sec = Math.max(0, Math.round((now - tsMs) / 1000));
-  if (sec < 60) return `há ${sec}\u00a0s`;
+  if (sec < 60) return `${sec}s ago`;
   const min = Math.round(sec / 60);
-  if (min < 90) return `há ${min}\u00a0min`;
+  if (min < 90) return `${min} min ago`;
   const h = Math.round(min / 60);
-  return `há ${h}\u00a0h`;
+  return `${h}h ago`;
 }
 
 export function phaseLabel(phase: MarketPhase): string {
-  if (phase === "REGULAR") return "Pregão";
-  if (phase === "EXTENDED") return "Horário estendido";
-  return "Mercado fechado";
+  if (phase === "REGULAR") return "Regular hours";
+  if (phase === "EXTENDED") return "Extended hours";
+  return "Market closed";
 }
 
 export function clampThreshold(value: number): number {

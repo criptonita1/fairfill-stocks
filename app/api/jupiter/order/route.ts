@@ -10,17 +10,17 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     if (!rateLimit(`jup-order:${clientIp(request)}`, 12, 60_000)) {
-      throw new AppError(429, "RATE", "Muitos pedidos de transação. Espere um instante.");
+      throw new AppError(429, "RATE", "Too many transaction requests. Wait a moment.");
     }
     const body = jupiterOrderSchema.parse(await request.json());
     const { snap } = await assertTradable(body.snapshotToken, body.thresholdPct);
-    if (snap.provider !== "jupiter") throw new AppError(400, "PROVIDER", "Esta cotação não é do Jupiter.");
+    if (snap.provider !== "jupiter") throw new AppError(400, "PROVIDER", "This quote is not a Jupiter quote.");
     if (snap.comparison) {
-      throw new AppError(400, "COMPARISON", "Essa carta é só comparação. Mude a origem para USDC ou SOL na Solana para assinar.");
+      throw new AppError(400, "COMPARISON", "This card is only a comparison. Switch the origin to USDC or SOL on Solana to sign.");
     }
     const origin = originById(snap.originId);
     if (!origin?.jupiter || !origin.mint || !snap.amountInRaw) {
-      throw new AppError(400, "ORIGIN", "Jupiter só monta transação com USDC ou SOL na Solana.");
+      throw new AppError(400, "ORIGIN", "Jupiter only builds a transaction for USDC or SOL on Solana.");
     }
 
     const fresh = await jupiterOrder({
@@ -30,12 +30,12 @@ export async function POST(request: Request) {
       taker: body.taker,
     });
     if (!fresh.transaction || !fresh.outAmount) {
-      throw new AppError(422, fresh.errorCode || "JUPITER", fresh.errorMessage || fresh.error || "Jupiter não devolveu a transação. Confira o saldo e a rede.");
+      throw new AppError(422, fresh.errorCode || "JUPITER", fresh.errorMessage || fresh.error || "Jupiter did not return a transaction. Check the balance and the network.");
     }
     const costUsd = typeof fresh.inUsdValue === "number" ? fresh.inUsdValue : snap.costUsd;
     const verdict = guardFreshOutput(snap, body.thresholdPct, fresh.outAmount, costUsd);
     if (!orderAllowed(verdict)) {
-      throw new AppError(403, "BLOCK", "O servidor recusou a transação: o guard está em BLOQUEADO na cotação nova.", { verdict });
+      throw new AppError(403, "BLOCK", "The server refused the transaction: the guard is BLOCK on the fresh quote.", { verdict });
     }
     return Response.json({
       transaction: fresh.transaction,
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof Error && error.name === "ZodError") {
-      return Response.json({ error: "Pedido inválido.", code: "VALIDATION" }, { status: 400 });
+      return Response.json({ error: "Invalid request.", code: "VALIDATION" }, { status: 400 });
     }
     return jsonError(error);
   }

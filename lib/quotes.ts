@@ -156,9 +156,9 @@ type RiftBody = {
 function riftErrorMessage(body: string): string {
   try {
     const parsed = JSON.parse(body) as { error?: string; message?: string };
-    return parsed.error || parsed.message || "Sem rota para este par";
+    return parsed.error || parsed.message || "No route for this pair";
   } catch {
-    return "Sem rota para este par";
+    return "No route for this pair";
   }
 }
 
@@ -272,7 +272,7 @@ function signCard(snapshot: QuoteSnapshot, card: Omit<RouteCard, "snapshotToken"
 function friendlyNoRoute(message: string | undefined, restricted: boolean): string {
   const text = (message ?? "").toLowerCase();
   if (!message || text.includes("no venue") || text.includes("executable quote")) {
-    return restricted ? "Sem rota neste venue." : "Sem rota para este par.";
+    return restricted ? "No route on this venue." : "No route for this pair.";
   }
   return message;
 }
@@ -374,21 +374,21 @@ export async function compareRoutes(input: {
   thresholdPct: number;
 }): Promise<RoutesResponse> {
   const origin = originById(input.originId);
-  if (!origin) throw new AppError(400, "ORIGIN", "Origem desconhecida.");
+  if (!origin) throw new AppError(400, "ORIGIN", "Unknown funding origin.");
   const asset = await getAsset(input.rwaId);
   const version = asset.versions.find((item) => item.mint === input.mint);
-  if (!version) throw new AppError(400, "MINT", "Esse mint não é uma versão Solana deste ativo na CoinGecko.");
-  if (!Number.isFinite(input.amount) || input.amount <= 0) throw new AppError(400, "AMOUNT", "Informe um valor maior que zero.");
+  if (!version) throw new AppError(400, "MINT", "That mint is not a Solana version of this asset on CoinGecko.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0) throw new AppError(400, "AMOUNT", "Enter an amount greater than zero.");
 
   const spot = await getSpotPrices();
   const fx = { usd: spot.tether.usd, brl: spot.tether.brl, mxn: spot.tether.mxn };
   const amountUsd = input.currency === "BRL" ? input.amount / fx.brl : input.currency === "MXN" ? input.amount / fx.mxn : input.amount;
-  if (!Number.isFinite(amountUsd) || amountUsd <= 0) throw new AppError(400, "FX", "Câmbio indisponível para converter o valor.");
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) throw new AppError(400, "FX", "Exchange rate unavailable, so the amount could not be converted.");
   if (amountUsd > maxOrderUsd()) {
-    throw new AppError(400, "AMOUNT_CAP", `O teto do MVP é US$ ${maxOrderUsd().toLocaleString("pt-BR")} por ordem.`);
+    throw new AppError(400, "AMOUNT_CAP", `The MVP cap is ${maxOrderUsd().toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })} per order.`);
   }
-  if (amountUsd < 1) throw new AppError(400, "AMOUNT", "O valor mínimo da cotação é US$ 1.");
-  if (version.decimals <= 0) throw new AppError(422, "DECIMALS", "Decimais deste mint ainda não estão disponíveis.");
+  if (amountUsd < 1) throw new AppError(400, "AMOUNT", "The minimum quote is $1.");
+  if (version.decimals <= 0) throw new AppError(422, "DECIMALS", "Decimals for this mint are not available yet.");
 
   const jupiterOrigin = origin.jupiter ? origin : originById("solana.usdc")!;
   const quoted = await Promise.all([
@@ -433,12 +433,12 @@ async function quoteJupiter(args: {
   const label = copy.label;
   const detail = copy.detail;
   if (!args.origin.mint) {
-    return emptyCard({ provider: "jupiter", label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: "USDC", reason: "Jupiter só monta rota dentro da Solana." });
+    return emptyCard({ provider: "jupiter", label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: "USDC", reason: "Jupiter only builds a route inside Solana." });
   }
   const price = unitPrice(args.origin, args.spot);
   const human = humanAmount(args.amountUsd, price);
   if (human == null) {
-    return emptyCard({ provider: "jupiter", label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: INPUT_SYMBOL[args.origin.asset], reason: "Preço do ativo de entrada indisponível." });
+    return emptyCard({ provider: "jupiter", label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: INPUT_SYMBOL[args.origin.asset], reason: "Price of the asset you pay with is unavailable." });
   }
   const raw = toRawAmount(human, args.origin.decimals);
   let recorded = false;
@@ -448,7 +448,7 @@ async function quoteJupiter(args: {
       body = await jupiterOrder({ inputMint: args.origin.mint, outputMint: args.version.mint, amount: raw });
     } catch (error) {
       if (dataMode() === "live") {
-        const reason = error instanceof HttpError ? `Jupiter respondeu ${error.status}` : "Jupiter indisponível";
+        const reason = error instanceof HttpError ? `Jupiter returned ${error.status}` : "Jupiter is unavailable";
         return emptyCard({ provider: "jupiter", label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: INPUT_SYMBOL[args.origin.asset], reason });
       }
     }
@@ -463,7 +463,7 @@ async function quoteJupiter(args: {
         originId: args.origin.id,
         originLabel: args.origin.label,
         inputSymbol: INPUT_SYMBOL[args.origin.asset],
-        reason: "Jupiter indisponível e não há amostra gravada deste par.",
+        reason: "Jupiter is unavailable and there is no recorded sample for this pair.",
       });
     }
     recorded = true;
@@ -484,7 +484,7 @@ async function quoteJupiter(args: {
       originId: args.origin.id,
       originLabel: args.origin.label,
       inputSymbol: INPUT_SYMBOL[args.origin.asset],
-      reason: body.errorMessage || friendlyNoRoute(body.error, false),
+      reason: body.errorMessage || friendlyNoRoute(body.error, false) || "No Jupiter route for this pair.",
     });
   }
 
@@ -530,7 +530,7 @@ async function quoteJupiter(args: {
       available: true,
       executable: !args.comparison,
       originId: args.origin.id,
-      originLabel: args.comparison ? "USDC na Solana (comparação)" : args.origin.label,
+      originLabel: args.comparison ? "USDC on Solana (comparison)" : args.origin.label,
       inputSymbol: INPUT_SYMBOL[args.origin.asset],
       amountInHuman: formatHumanAmount(human, args.origin.asset),
       amountInRaw: raw,
@@ -547,7 +547,7 @@ async function quoteJupiter(args: {
       feeUsd,
       priceImpactPct: impactPct(body),
       executionCostUsd: null,
-      etaLabel: "cerca de 15 s",
+      etaLabel: "about 15s",
       expiresAt,
       router: body.router ?? null,
       venues,
@@ -581,7 +581,7 @@ async function quoteRift(args: {
   const price = unitPrice(args.origin, args.spot);
   const human = humanAmount(args.amountUsd, price);
   if (human == null) {
-    return emptyCard({ provider, label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: INPUT_SYMBOL[args.origin.asset], reason: "Preço do ativo de entrada indisponível." });
+    return emptyCard({ provider, label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: INPUT_SYMBOL[args.origin.asset], reason: "Price of the asset you pay with is unavailable." });
   }
   const amountIn = formatHumanAmount(human, args.origin.asset);
   const requestBody: Record<string, unknown> = {
@@ -600,7 +600,7 @@ async function quoteRift(args: {
       body = await riftQuote(requestBody);
     } catch (error) {
       if (dataMode() === "live") {
-        const reason = error instanceof HttpError ? `Rift respondeu ${error.status}` : "Rift indisponível";
+        const reason = error instanceof HttpError ? `Rift returned ${error.status}` : "Rift is unavailable";
         return emptyCard({ provider, label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: INPUT_SYMBOL[args.origin.asset], reason });
       }
     }
@@ -615,7 +615,7 @@ async function quoteRift(args: {
         originId: args.origin.id,
         originLabel: args.origin.label,
         inputSymbol: INPUT_SYMBOL[args.origin.asset],
-        reason: args.restricted ? "Sem amostra gravada deste venue." : "Rift indisponível e não há amostra gravada deste par.",
+        reason: args.restricted ? "No recorded sample for this venue." : "Rift is unavailable and there is no recorded sample for this pair.",
       });
     }
     recorded = true;
@@ -698,7 +698,7 @@ async function quoteRift(args: {
       feeUsd: null,
       priceImpactPct: null,
       executionCostUsd,
-      etaLabel: slow ? "pode levar dezenas de minutos" : "cerca de 1–2 min",
+      etaLabel: slow ? "may take tens of minutes" : "about 1–2 min",
       expiresAt,
       router: null,
       venues,
@@ -812,10 +812,10 @@ export function readSnapshot(token: string): QuoteSnapshot {
   try {
     snap = verifyPayload<QuoteSnapshot>(snapshotSecret(), token);
   } catch {
-    throw new AppError(400, "BAD_SNAPSHOT", "Cotação inválida ou adulterada. Peça uma nova.");
+    throw new AppError(400, "BAD_SNAPSHOT", "Quote is invalid or was tampered with. Request a new one.");
   }
   if (!snap || snap.v !== 1 || !snap.mint || !snap.rwaId) {
-    throw new AppError(400, "BAD_SNAPSHOT", "Cotação inválida. Peça uma nova.");
+    throw new AppError(400, "BAD_SNAPSHOT", "Invalid quote. Request a new one.");
   }
   return snap;
 }
@@ -871,10 +871,10 @@ export async function assertTradable(token: string, thresholdPct: number) {
   const snap = readSnapshot(token);
   const asset = await getAsset(snap.rwaId);
   const version = asset.versions.find((item) => item.mint === snap.mint);
-  if (!version) throw new AppError(400, "MINT", "Esse mint saiu da lista CoinGecko deste ativo.");
+  if (!version) throw new AppError(400, "MINT", "That mint is no longer a CoinGecko version of this asset.");
   const verdict = verdictForSnapshot(snap, thresholdPct);
   if (!orderAllowed(verdict)) {
-    throw new AppError(403, "BLOCK", "O servidor recusou a ordem: o guard está em BLOQUEADO.", { verdict });
+    throw new AppError(403, "BLOCK", "The server refused the order: the guard is BLOCK.", { verdict });
   }
   return { snap, verdict, asset, version };
 }

@@ -3,42 +3,36 @@ import type { Origin } from "./origins";
 export function jupiterCopy(origin: Origin, comparison: boolean): { label: string; detail: string } {
   if (comparison || origin.chain !== "solana") {
     return {
-      label: "Já na Solana (USDC) via Jupiter",
-      detail: "Comparação: o mesmo valor se o USDC já estivesse na Solana. Não é o ponto de partida escolhido.",
+      label: "Already on Solana (USDC) via Jupiter",
+      detail: "Comparison: the same amount if the USDC were already on Solana. This is not the funding origin you picked.",
     };
   }
   const asset = origin.asset === "sol" ? "SOL" : "USDC";
   return {
-    label: `Já na Solana (${asset}) via Jupiter`,
-    detail: "O dinheiro já está na Solana. É um swap local, sem trazer fundos de outra rede.",
+    label: `Already on Solana (${asset}) via Jupiter`,
+    detail: "The funds are already on Solana. This is a local swap, not a bridge from another chain.",
   };
 }
 
 export function riftCopy(origin: Origin, restricted: boolean): { label: string; detail: string } {
   if (restricted) {
     return {
-      label: "Mesma origem, só a Orca",
-      detail: "A mesma vinda, com a cotação da Rift restrita ao venue Orca. Não é outro ponto de partida.",
+      label: "Same origin, Orca only",
+      detail: "The same cross-chain quote restricted to the Orca venue. Not a different starting point.",
     };
   }
   if (origin.chain === "solana") {
     const asset = origin.asset === "sol" ? "SOL" : "USDC";
     return {
-      label: `Já na Solana (${asset}), cotado pela Rift`,
-      detail: "Os fundos já estão na Solana. Aqui a Rift não cobra a vinda de outra rede. A perna Solana pode ser o próprio Jupiter.",
+      label: `Already on Solana (${asset}), quoted by Rift`,
+      detail: "Funds are already on Solana, so this is not the cost of arriving from another chain. Rift may still use Jupiter for the Solana leg.",
     };
   }
   const from =
-    origin.chain === "base"
-      ? "da Base"
-      : origin.chain === "ethereum"
-        ? "da Ethereum"
-        : origin.chain === "bitcoin"
-          ? "do Bitcoin"
-          : "de outra rede";
-  const asset = origin.asset === "eth" ? " (ETH)" : origin.asset === "btc" ? "" : " (USDC)";
+    origin.chain === "base" ? "Base" : origin.chain === "ethereum" ? "Ethereum" : origin.chain === "bitcoin" ? "Bitcoin" : "another chain";
+  const asset = origin.asset === "eth" ? " (ETH)" : origin.asset === "btc" || origin.chain === "bitcoin" ? "" : " (USDC)";
   return {
-    label: `Vindo ${from}${origin.chain === "bitcoin" ? "" : asset} via Rift (cross-chain)`,
-    detail: "O dinheiro ainda está em outra rede. A diferença para o Jupiter local é sobretudo o custo de trazer os fundos. Na perna Solana a Rift pode usar o próprio Jupiter.",
+    label: `Coming from ${from}${asset} via Rift (cross-chain)`,
+    detail: "The funds are still on another chain. Versus the local Jupiter price, the gap is mainly the cost of bringing them over. Rift can use Jupiter on the Solana leg.",
   };
 }

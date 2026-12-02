@@ -83,19 +83,19 @@ Screens that show market data include the line **Data by CoinGecko API**, linkin
 
 ## Screenshots
 
-Taken against live data on 1 Dec 2026, after the cash session (extended hours). The receipt frame is produced when a wallet signs; it is not included here because this environment does not sign transactions.
+English UI. Home, versions, and the blocked Ondo desk use live prices. Liquidity in these frames comes from the public GeckoTerminal fallback because the screenshot environment has no CoinGecko key. On the Vercel deployment, with a Pro key, the same pools are read from CoinGecko onchain (`source: "coingecko"`) and the GeckoTerminal line is omitted. The receipt is a signed snapshot of a quote, not a filled trade: nothing was signed and no Rift order was created.
 
 ![Home](docs/screenshots/01-home.png)
 
 ![TSLA versions](docs/screenshots/02-versions.png)
 
-![Guard blocking Ondo](docs/screenshots/03-guard.png)
+![Guard blocking an anomalous Ondo quote](docs/screenshots/03-guard.png)
 
-![Home on a phone](docs/screenshots/03-mobile.png)
+![Receipt](docs/screenshots/04-receipt.png)
 
 ## Disclosure
 
-O autor, João Kury, trabalha em Business Development na Rift (rift.trade), cuja API é uma das rotas comparadas. A Rift é tratada como mais um provedor: sem taxa de integrador, sem ordem de preferência além do custo, e a cotação da Rift é submetida ao mesmo guard.
+The author, João Kury, works in Business Development at Rift (rift.trade), whose API is one of the routes compared. Rift is treated as just another provider: no integrator fee, no preference beyond cost, and the Rift quote is submitted to the same guard.
 
 The same text is on the methodology page.
 

@@ -24,12 +24,12 @@ export function SearchPanel() {
       void fetch(`/api/search?q=${encodeURIComponent(q)}`)
         .then(async (response) => {
           const body = (await response.json()) as { results?: CatalogItem[]; recorded?: boolean; error?: string };
-          if (!response.ok) throw new Error(body.error || "Falha na busca");
+          if (!response.ok) throw new Error(body.error || "Search failed");
           setResults(body.results ?? []);
           setRecorded(Boolean(body.recorded));
           setError(null);
         })
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Falha na busca"))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Search failed"))
         .finally(() => setLoading(false));
     }, 250);
     return () => clearTimeout(handle);
@@ -39,18 +39,18 @@ export function SearchPanel() {
     <div className="relative">
       <p className="text-sm uppercase tracking-[0.22em] text-lime">Trading · Solana</p>
       <h1 className="mt-3 max-w-3xl font-display text-4xl leading-tight sm:text-6xl">
-        O preço justo da ação, antes de você pagar o token.
+        The fair price of the stock, before you pay for the token.
       </h1>
-      <p className="mt-4 text-sm font-semibold uppercase tracking-[0.16em] text-lime">Por que isso importa</p>
+      <p className="mt-4 text-sm font-semibold uppercase tracking-[0.16em] text-lime">Why this matters</p>
       <p className="mt-1 max-w-2xl text-lg text-paper">
-        Confira se o preço da ação tokenizada é justo antes de comprar, de qualquer rede.
+        Check whether a tokenized stock price is fair before you buy, from any chain.
       </p>
       <p className="mt-4 max-w-2xl text-lg text-mute">
-        TSLA vira TSLAx, TSLAon ou o token da Backpack. Cada um tem pool, horário e rota diferentes. O FairFill mostra o desvio e trava a compra quando fica caro.
+        TSLA becomes TSLAx, TSLAon, or the Backpack token. Each has its own pool, hours, and route. FairFill shows the gap and stops the buy when it is too expensive.
       </p>
 
       <label className="mt-8 block max-w-xl">
-        <span className="text-sm text-mute">Buscar ação</span>
+        <span className="text-sm text-mute">Search a stock</span>
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -73,14 +73,14 @@ export function SearchPanel() {
         ))}
       </div>
 
-      {loading ? <p className="mt-4 text-sm text-mute">Buscando no catálogo…</p> : null}
+      {loading ? <p className="mt-4 text-sm text-mute">Searching the catalog…</p> : null}
       {error ? <p className="mt-4 text-sm text-coral">{error}</p> : null}
       {recorded && results.length > 0 ? (
-        <p className="mt-4 text-sm text-amber">Catálogo gravado — a lista ao vivo da CoinGecko não respondeu.</p>
+        <p className="mt-4 text-sm text-amber">Recorded catalog — the live CoinGecko list did not answer.</p>
       ) : null}
 
       {query.trim() && !loading && results.length === 0 && !error ? (
-        <p className="mt-4 text-sm text-mute">Nenhum RWA com esse nome. Tente o símbolo, como TSLA.</p>
+        <p className="mt-4 text-sm text-mute">No RWA by that name. Try the ticker, such as TSLA.</p>
       ) : null}
 
       {results.length > 0 ? (
@@ -101,9 +101,9 @@ export function SearchPanel() {
 
       <ol className="mt-12 grid gap-3 sm:grid-cols-3">
         {[
-          ["1", "Versões", "Todas as cópias Solana do mesmo ticker, com prêmio contra a ação."],
-          ["2", "De onde vem o dinheiro", "Já na Solana, via Jupiter. De outra rede, via Rift — a diferença é o custo de trazer os fundos."],
-          ["3", "Guard", "Se passar do limite, o servidor nem monta a transação."],
+          ["1", "Versions", "Every Solana copy of the same ticker, with the premium versus the stock."],
+          ["2", "Where the money starts", "Already on Solana, via Jupiter. From another chain, via Rift — the gap is the cost of bringing the funds."],
+          ["3", "Guard", "Past the limit, the server will not even build the transaction."],
         ].map(([step, title, copy]) => (
           <li key={step} className="rounded-3xl border border-line bg-panel/80 p-4">
             <p className="font-display text-3xl text-lime">{step}</p>
