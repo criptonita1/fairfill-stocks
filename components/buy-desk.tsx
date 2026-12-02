@@ -327,7 +327,12 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
             </button>
           ) : null}
 
-          {loading ? <p className="text-sm text-mute">Cotando Jupiter e Rift…</p> : null}
+          <p className="text-sm text-mute">
+            {ORIGINS.find((item) => item.id === originId)?.chain === "solana"
+              ? "As duas primeiras cartas partem da Solana. A Rift, neste caso, não está trazendo fundos de outra rede. Na perna Solana ela pode usar o próprio Jupiter."
+              : "A primeira carta é o preço se o USDC já estivesse na Solana, via Jupiter. A segunda traz o dinheiro de outra rede via Rift. Numa cotação saudável, a diferença é sobretudo esse custo — a Rift pode usar o Jupiter só na última perna."}
+          </p>
+          {loading ? <p className="text-sm text-mute">Cotando a Solana local e a vinda de outra rede…</p> : null}
           {notice ? <p className="text-sm text-amber">{notice}</p> : null}
           {error ? (
             <p className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
@@ -349,14 +354,16 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
                   <button type="button" onClick={() => setSelected(route.provider)} className="text-left">
                     <p className="text-xs uppercase tracking-widest text-mute">{route.label}</p>
                     <p className="mt-1 text-sm text-mute">{route.detail}</p>
-                    {route.available && route.deviation != null ? (
+                    {route.anomalous ? (
+                      <p className="mt-3 font-display text-3xl leading-tight text-coral">Cotação anômala, bloqueada</p>
+                    ) : route.available && route.deviation != null ? (
                       <p className={`num mt-3 font-display text-4xl ${verdict.level === "BLOCK" ? "text-coral" : verdict.level === "WARN" ? "text-amber" : "text-mint"}`}>
                         {formatPct(route.deviation)}
                       </p>
                     ) : (
                       <p className="mt-3 font-display text-3xl text-mute">Sem rota</p>
                     )}
-                    <p className="text-sm text-mute">custo total vs. preço justo</p>
+                    <p className="text-sm text-mute">{route.anomalous ? route.anomalousReason : "custo total vs. preço justo"}</p>
                   </button>
                   {route.available ? (
                     <dl className="mt-3 space-y-1 text-sm">
@@ -421,12 +428,14 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
                   {route.venues.length > 0 ? <p className="mt-2 text-xs text-mute">{route.venues.join(" → ")}</p> : null}
                   <button
                     type="button"
-                    disabled={!route.available || !route.executable || verdict.level === "BLOCK" || busy}
+                    disabled={!route.available || !route.executable || route.anomalous || verdict.level === "BLOCK" || busy}
                     onClick={() => void buy(route, verdict)}
                     className="mt-4 rounded-full bg-lime px-4 py-2 font-semibold text-ink disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-mute"
                   >
                     {!route.available
                       ? "Sem rota"
+                      : route.anomalous
+                        ? "Cotação anômala, bloqueada"
                       : !route.executable
                         ? "Só comparação"
                         : verdict.level === "BLOCK"

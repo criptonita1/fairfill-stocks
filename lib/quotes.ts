@@ -1,4 +1,5 @@
 import "server-only";
+import { anomalousFillReason } from "./anomaly";
 import { getAsset } from "./asset";
 import { AppError } from "./errors";
 import { dataMode, maxOrderUsd, snapshotSecret } from "./env";
@@ -19,6 +20,7 @@ import { HttpError, fetchJson } from "./http";
 import { signPayload, verifyPayload } from "./hmac";
 import { originById, type Origin } from "./origins";
 import { recordedBundle } from "./recorded";
+import { jupiterCopy, riftCopy } from "./route-copy";
 import type { AssetView, Currency, GuardInput, GuardVerdict, RouteCard, RouteProvider, RoutesResponse, VersionView } from "./types";
 
 export type QuoteSnapshot = {
@@ -303,6 +305,8 @@ function emptyCard(partial: Pick<RouteCard, "provider" | "label" | "detail" | "o
     requestId: null,
     quoteId: null,
     recorded: false,
+    anomalous: false,
+    anomalousReason: null,
     guardInput: {
       deviation: null,
       liquidityUsd: null,
@@ -387,11 +391,12 @@ export async function compareRoutes(input: {
   if (version.decimals <= 0) throw new AppError(422, "DECIMALS", "Decimais deste mint ainda não estão disponíveis.");
 
   const jupiterOrigin = origin.jupiter ? origin : originById("solana.usdc")!;
-  const routes = await Promise.all([
+  const quoted = await Promise.all([
     quoteJupiter({ asset, version, origin: jupiterOrigin, amountUsd, spot, thresholdPct: input.thresholdPct, comparison: !origin.jupiter, fx, currency: input.currency }),
     quoteRift({ asset, version, origin, amountUsd, spot, thresholdPct: input.thresholdPct, restricted: false, fx, currency: input.currency }),
     quoteRift({ asset, version, origin, amountUsd, spot, thresholdPct: input.thresholdPct, restricted: true, fx, currency: input.currency }),
   ]);
+  const routes = markAnomalousQuotes(quoted);
 
   return {
     recorded: asset.recorded || spot.recorded || routes.some((route) => route.recorded),
@@ -424,8 +429,9 @@ async function quoteJupiter(args: {
   fx: { brl: number; mxn: number };
   currency: Currency;
 }): Promise<RouteCard> {
-  const label = "Jupiter · local";
-  const detail = args.comparison ? "Comparação se o USDC já estiver na Solana" : `${args.origin.short} → ${args.version.symbol.toUpperCase()}`;
+  const copy = jupiterCopy(args.origin, args.comparison);
+  const label = copy.label;
+  const detail = copy.detail;
   if (!args.origin.mint) {
     return emptyCard({ provider: "jupiter", label, detail, originId: args.origin.id, originLabel: args.origin.label, inputSymbol: "USDC", reason: "Jupiter só monta rota dentro da Solana." });
   }
@@ -548,6 +554,8 @@ async function quoteJupiter(args: {
       requestId: body.requestId ?? null,
       quoteId: null,
       recorded,
+      anomalous: false,
+      anomalousReason: null,
     },
     args.asset,
     args.version,
@@ -567,8 +575,9 @@ async function quoteRift(args: {
   currency: Currency;
 }): Promise<RouteCard> {
   const provider: RouteProvider = args.restricted ? "rift-restricted" : "rift";
-  const label = args.restricted ? "Rift · só Orca" : "Rift · cross-chain";
-  const detail = args.restricted ? "A mesma origem, restrita ao venue Orca" : `${args.origin.short} → ${args.version.symbol.toUpperCase()} na Solana`;
+  const copy = riftCopy(args.origin, args.restricted);
+  const label = copy.label;
+  const detail = copy.detail;
   const price = unitPrice(args.origin, args.spot);
   const human = humanAmount(args.amountUsd, price);
   if (human == null) {
@@ -696,11 +705,31 @@ async function quoteRift(args: {
       requestId: null,
       quoteId: body.id ?? null,
       recorded,
+      anomalous: false,
+      anomalousReason: null,
     },
     args.asset,
     args.version,
     args.thresholdPct,
   );
+}
+
+function markAnomalousQuotes(routes: RouteCard[]): RouteCard[] {
+  const local = routes.find((route) => route.provider === "jupiter" && route.available);
+  return routes.map((route) => {
+    if (route.provider === "jupiter" || !route.available || route.sharesOut == null || route.costUsd == null) {
+      return route;
+    }
+    const fairShares = route.refUsd != null && route.refUsd > 0 ? route.costUsd / route.refUsd : null;
+    const reason = anomalousFillReason({
+      sharesOut: route.sharesOut,
+      fairShares,
+      localShares: local?.sharesOut ?? null,
+      deviation: route.deviation,
+    });
+    if (!reason) return route;
+    return { ...route, anomalous: true, anomalousReason: reason };
+  });
 }
 
 function baseSnapshot(args: {

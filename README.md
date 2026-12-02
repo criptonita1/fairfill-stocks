@@ -33,6 +33,22 @@ COINGECKO_KEY_HEADER=x-cg-pro-api-key
 
 `JUPITER_API_KEY` and `RIFT_API_KEY` are optional. Without them the public rate limits apply. `FAIRFILL_DATA_MODE=replay` forces the recorded fixtures. `SOLANA_RPC_URL` and `SNAPSHOT_SECRET` stay on the server. Set a real `SNAPSHOT_SECRET` before deploying.
 
+`pnpm build` does not call CoinGecko, Jupiter, or Rift. It completes with no API key and no `SNAPSHOT_SECRET` set. Those variables are read only when a request runs.
+
+## Deploy on Vercel
+
+In the project settings, set the server environment (Production and Preview). Never put the CoinGecko key in a `NEXT_PUBLIC_` variable.
+
+| Variable | Role |
+|---|---|
+| `COINGECKO_API_KEY` | Demo key. Leave empty to use keyless public endpoints. |
+| `COINGECKO_BASE_URL` | Demo: `https://api.coingecko.com/api/v3`. Pro: `https://pro-api.coingecko.com/api/v3`. |
+| `COINGECKO_KEY_HEADER` | Demo: `x-cg-demo-api-key`. Pro: `x-cg-pro-api-key`. |
+| `SNAPSHOT_SECRET` | Long random string. Required when `NODE_ENV=production`, including `next start` and Vercel. |
+| `SOLANA_RPC_URL` | HTTPS RPC used to read Token-2022 mints. Default in `.env.example` is the public mainnet endpoint. |
+
+Optional: `JUPITER_API_KEY`, `RIFT_API_KEY`, `MAX_ORDER_USD`, `FAIRFILL_DATA_MODE`, `PYTH_API_KEY`.
+
 ```bash
 pnpm test
 pnpm typecheck
@@ -58,7 +74,9 @@ Screens that show market data include the line **Data by CoinGecko API**, linkin
 
 ## How Solana is used
 
-- Phantom, through the Solana wallet adapter, signs a Jupiter Swap API v2 transaction. The app never holds a private key and never broadcasts by itself. The signed transaction is posted to Jupiter `/execute` by the server.
+- Phantom, through the Solana wallet adapter, signs a Jupiter Swap API v2 transaction when the funds are already on Solana. The app never holds a private key and never broadcasts by itself. The signed transaction is posted to Jupiter `/execute` by the server.
+- The comparison is by funding origin, not “Rift versus Jupiter”. One card is “Already on Solana (USDC) via Jupiter”. The other is “Coming from Base, Ethereum, or Bitcoin via Rift (cross-chain)”. Rift can use Jupiter on the Solana leg. On a healthy quote the gap is mainly the cost of bringing funds from the other chain. [Rift’s public docs](https://www.rift.trade/docs) list Jupiter, Orca, Raydium, Meteora and others as venues; the quote’s `route` says which one ran. The docs do not say every Solana leg is Jupiter.
+- A Rift fill far below the local Jupiter amount (observed on TSLAon: about 0.064 token per 100 USDC versus about 0.236) is labeled an anomalous quote and blocked. It is not shown as a normal route.
 - The server reads the Token-2022 mint (`scaledUiAmount` multiplier, `pausableConfig`, `defaultAccountState`) over `SOLANA_RPC_URL` so the fair-price formula uses the on-chain multiplier and can block a paused or frozen mint.
 - A Rift order, when the guard allows it, delivers to the connected Solana address. The user deposits from whatever wallet they already have. This app does not create an order unless the server-side guard is not BLOCK.
 - There is no project-owned program and no custodial address.

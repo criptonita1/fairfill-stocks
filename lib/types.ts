@@ -157,6 +157,8 @@ export type RouteCard = {
   requestId: string | null;
   quoteId: string | null;
   recorded: boolean;
+  anomalous: boolean;
+  anomalousReason: string | null;
   guardInput: GuardInput;
   verdict: GuardVerdict;
   snapshotToken: string | null;

@@ -41,6 +41,10 @@ export function SearchPanel() {
       <h1 className="mt-3 max-w-3xl font-display text-4xl leading-tight sm:text-6xl">
         O preço justo da ação, antes de você pagar o token.
       </h1>
+      <p className="mt-4 text-sm font-semibold uppercase tracking-[0.16em] text-lime">Por que isso importa</p>
+      <p className="mt-1 max-w-2xl text-lg text-paper">
+        Confira se o preço da ação tokenizada é justo antes de comprar, de qualquer rede.
+      </p>
       <p className="mt-4 max-w-2xl text-lg text-mute">
         TSLA vira TSLAx, TSLAon ou o token da Backpack. Cada um tem pool, horário e rota diferentes. O FairFill mostra o desvio e trava a compra quando fica caro.
       </p>
@@ -98,7 +102,7 @@ export function SearchPanel() {
       <ol className="mt-12 grid gap-3 sm:grid-cols-3">
         {[
           ["1", "Versões", "Todas as cópias Solana do mesmo ticker, com prêmio contra a ação."],
-          ["2", "Rotas", "Jupiter na Solana ao lado da Rift, quando o dinheiro está em outra rede."],
+          ["2", "De onde vem o dinheiro", "Já na Solana, via Jupiter. De outra rede, via Rift — a diferença é o custo de trazer os fundos."],
           ["3", "Guard", "Se passar do limite, o servidor nem monta a transação."],
         ].map(([step, title, copy]) => (
           <li key={step} className="rounded-3xl border border-line bg-panel/80 p-4">

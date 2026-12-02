@@ -37,9 +37,21 @@ export default function MethodologyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-2xl">Rotas</h2>
-        <p>Jupiter Swap API v2 monta a rota local na Solana. A taxa de plataforma já entra no que você recebe. Não há conta de referência nem taxa de integrador.</p>
-        <p>A Rift cotiza a ida de outra rede até o mint na Solana. A cotação é indicativa e não tem slippage máximo, então o guard roda antes de criar a ordem e o recibo pode comparar a quantidade entregue. A própria Rift informa cerca de 1,1% de reembolsos e não há, aqui, auditoria de terceiros para citar. Sem promessa de execução.</p>
+        <h2 className="font-display text-2xl">De onde vem o dinheiro</h2>
+        <p>A comparação não é “Rift contra Jupiter”. São dois pontos de partida. “Já na Solana (USDC) via Jupiter” é o swap local, para quem já tem o dinheiro na Solana. “Vindo da Base, da Ethereum ou do Bitcoin via Rift (cross-chain)” é o mesmo token quando o dinheiro ainda está em outra rede. Numa cotação saudável, a diferença entre as duas é sobretudo o custo de trazer os fundos. A Rift pode usar o Jupiter na perna Solana; não são agregadores rivais do mesmo saldo.</p>
+        <p>
+          A página pública{" "}
+          <a className="underline" href="https://www.rift.trade/docs">
+            What is Rift
+          </a>{" "}
+          lista a Solana entre as redes e, entre os venues, Jupiter, Orca, Raydium, Meteora, Pump, OKX e Titan, além de pontes como CCTP, Mayan, Li.fi, Relay, Across e Layerswap. A{" "}
+          <a className="underline" href="https://www.rift.trade/docs/api/get-a-quote">
+            referência de cotação
+          </a>{" "}
+          não afirma que toda perna Solana passa pelo Jupiter. O que vale para uma ordem é o campo <span className="font-mono text-sm">route</span>, e cada perna traz o <span className="font-mono text-sm">venue</span> usado. Esta tela mostra esses nomes. Em cotações ao vivo que vimos, a perna Solana veio marcada como <span className="font-mono text-sm">jupiter</span> depois de uma ponte (por exemplo <span className="font-mono text-sm">cctp_fast</span>).
+        </p>
+        <p>Jupiter Swap API v2 monta só a perna local. A taxa de plataforma já entra no que você recebe. Não há conta de referência nem taxa de integrador. A cotação da Rift é indicativa e não tem slippage máximo, então o guard roda antes de criar a ordem. A própria Rift informa cerca de 1,1% de reembolsos e não há, aqui, auditoria de terceiros para citar. Sem promessa de execução.</p>
+        <p>Quando a quantidade da Rift fica abaixo da metade do que o Jupiter local entrega para o mesmo valor — o caso medido da TSLAon, cerca de 0,064 token contra cerca de 0,236 — a carta deixa de ser uma rota normal. Ela aparece como “Cotação anômala, bloqueada”, com o motivo, e o servidor não monta a ordem.</p>
       </section>
 
       <section className="space-y-2 rounded-3xl border border-line bg-panel p-4">
