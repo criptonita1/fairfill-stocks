@@ -1,6 +1,6 @@
 # FairFill Stocks
 
-See every tokenized version of a US stock on Solana, compare what a route actually costs against a reference price, and refuse the trade when it is too expensive.
+See the whole tokenized US stock market against the real stock, then refuse the trade when a route is too expensive.
 
 Hackathon: CoinGecko “Long Tail” × Superteam, Trading track. This repository was created for the hackathon. Nothing in it comes from an older project.
 
@@ -81,17 +81,26 @@ Screens that show market data include the line **Data by CoinGecko API**, linkin
 - A Rift order, when the guard allows it, delivers to the connected Solana address. The user deposits from whatever wallet they already have. This app does not create an order unless the server-side guard is not BLOCK.
 - There is no project-owned program and no custodial address.
 
+## What you see
+
+- **Fair price board** on the home page: tokenized US stocks and ETFs versus the Hyperliquid stock oracle, sortable, with a heatmap. The busiest names also get the closest Solana listing (xStocks, Ondo, or another issuer) once pool liquidity comes back.
+- **Asset page:** best way to buy right now, Token-2022 multiplier and a corporate-action warning, 24h pool chart versus the stock print, and a Jupiter depth curve at $100 / $1k / $10k.
+- **Buy desk:** one recommendation with the full breakdown and a guard meter. The other routes stay behind “Compare all routes”.
+- **Blink:** `GET /api/actions/buy?mint=&rwaId=&usd=` and `GET /actions.json`. The action returns a Jupiter transaction only when the guard is not BLOCK. Nothing here signs it.
+- **Alerts:** “watch premium below Y%” is stored in the browser only. The board and the asset page light up when the line is hit. No webhook.
+- **Receipt:** share the page URL. Open Graph image is `GET /api/og?t=` from the signed snapshot.
+
 ## Screenshots
 
-English UI. Home, versions, and the blocked Ondo desk use live prices. Liquidity in these frames comes from the public GeckoTerminal fallback because the screenshot environment has no CoinGecko key. On the Vercel deployment, with a Pro key, the same pools are read from CoinGecko onchain (`source: "coingecko"`) and the GeckoTerminal line is omitted. The receipt is a signed snapshot of a quote, not a filled trade: nothing was signed and no Rift order was created.
+English UI, live prices. Pool charts and depth in these frames use the public GeckoTerminal fallback because this machine has no CoinGecko key. On Vercel, with a Pro key, pool liquidity is CoinGecko onchain and that extra line is omitted. The receipt is a signed quote snapshot, not a filled trade.
 
-![Home](docs/screenshots/01-home.png)
+![Fair price board](docs/screenshots/01-home.png)
 
-![TSLA versions](docs/screenshots/02-versions.png)
+![Tesla versions, chart, and depth](docs/screenshots/02-versions.png)
 
-![Guard blocking an anomalous Ondo quote](docs/screenshots/03-guard.png)
+![Recommended route blocked](docs/screenshots/03-guard.png)
 
-![Receipt](docs/screenshots/04-receipt.png)
+![Shareable receipt](docs/screenshots/04-receipt.png)
 
 ## Disclosure
 

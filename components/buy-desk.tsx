@@ -9,7 +9,72 @@ import { formatAge, formatClock, formatLocal, formatPct, formatShares, formatUsd
 import { evaluateGuard, verdictHeadline } from "@/lib/guard";
 import { ORIGINS } from "@/lib/origins";
 import { usePrefs } from "./providers";
-import type { AssetView, GuardVerdict, RouteCard, RoutesResponse } from "@/lib/types";
+import type { AssetView, Currency, GuardVerdict, RouteCard, RoutesResponse } from "@/lib/types";
+
+function Recommendation({
+  route,
+  verdict,
+  threshold,
+  deviation,
+  currency,
+  fx,
+  busy,
+  connected,
+  onBuy,
+}: {
+  route: RouteCard;
+  verdict: GuardVerdict;
+  threshold: number;
+  deviation: number | null;
+  currency: Currency;
+  fx: { brl: number; mxn: number };
+  busy: boolean;
+  connected: boolean;
+  onBuy: () => void;
+}) {
+  const local = route.effUsd != null ? usdToLocal(route.effUsd, currency === "USD" ? "BRL" : currency, fx) : null;
+  const marker = deviation == null ? 50 : Math.min(100, Math.max(0, ((deviation + 0.01) / 0.06) * 100));
+  const limit = Math.min(100, Math.max(0, ((threshold / 100 + 0.01) / 0.06) * 100));
+  return (
+    <section className={`rounded-3xl border p-4 ${TONE[verdict.level]}`}>
+      <p className="text-xs uppercase tracking-[0.2em]">Recommended</p>
+      <h2 className="font-display text-3xl">{route.anomalous ? "Anomalous quote, blocked" : route.label}</h2>
+      <p className="mt-1 text-sm text-paper">{route.anomalous ? route.anomalousReason : route.detail}</p>
+      <p className="num mt-3 font-display text-5xl">{deviation != null ? formatPct(deviation) : "—"}</p>
+      <p className="text-sm">all-in versus fair · {verdictHeadline(verdict.level)}</p>
+      {verdict.reasons.length ? (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-paper">
+          {verdict.reasons.map((reason) => (
+            <li key={`${reason.code}-${reason.level}`}>{reason.message}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-paper">Inside half the limit, with a usable pool and an accepted reference.</p>
+      )}
+      <div className="relative mt-4 h-3 rounded-full bg-black/40">
+        <div className="absolute bottom-0 top-0 w-px bg-paper" style={{ left: `${limit}%` }} />
+        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime" style={{ left: `${marker}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-mute">Meter runs from −1% to +5%. The white tick is your limit.</p>
+      <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+        <div><dt className="text-mute">Effective</dt><dd className="num">{route.effUsd != null ? formatUsd(route.effUsd) : "—"}{local != null ? ` · ${formatLocal(local, currency === "USD" ? "BRL" : currency)}` : ""}</dd></div>
+        <div><dt className="text-mute">You pay</dt><dd className="num">{formatUsd(route.amountInUsd)} · {route.amountInHuman} {route.inputSymbol}</dd></div>
+        <div><dt className="text-mute">Token premium</dt><dd className="num">{route.premium != null ? formatPct(route.premium) : "—"}</dd></div>
+        <div><dt className="text-mute">Route / bridge</dt><dd className="num">{route.routeCost != null ? formatPct(route.routeCost) : "—"}</dd></div>
+        <div><dt className="text-mute">Price impact</dt><dd className="num">{route.priceImpactPct != null ? `${route.priceImpactPct.toFixed(3)}%` : "—"}</dd></div>
+        <div><dt className="text-mute">Fees</dt><dd className="num">{route.feeBps != null ? `${route.feeBps} bps` : route.executionCostUsd != null ? formatUsd(route.executionCostUsd) : "—"}</dd></div>
+      </dl>
+      <button
+        type="button"
+        disabled={!route.executable || route.anomalous || verdict.level === "BLOCK" || busy}
+        onClick={onBuy}
+        className="mt-4 rounded-full bg-lime px-4 py-2 font-semibold text-ink disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-mute"
+      >
+        {route.anomalous ? "Anomalous quote, blocked" : !route.executable ? "Comparison only" : verdict.level === "BLOCK" ? "Blocked" : !connected ? "Connect Phantom to buy" : busy ? "Signing…" : route.provider === "jupiter" ? "Sign in Phantom" : "Open Rift order"}
+      </button>
+    </section>
+  );
+}
 
 function bytesFromBase64(value: string): Uint8Array {
   const binary = atob(value);
@@ -54,6 +119,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [compare, setCompare] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -214,7 +280,18 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
     return <p className="text-mute">There is no Solana version to buy.</p>;
   }
 
-  const panelVerdict = selectedCard?.route.available ? selectedCard.verdict : null;
+  const recommendation =
+    [...cards]
+      .filter((card) => card.route.available && !card.route.anomalous)
+      .sort((a, b) => {
+        const aBlock = a.verdict.level === "BLOCK" ? 1 : 0;
+        const bBlock = b.verdict.level === "BLOCK" ? 1 : 0;
+        if (aBlock !== bBlock) return aBlock - bBlock;
+        return (a.route.deviation ?? 9) - (b.route.deviation ?? 9);
+      })[0] ?? cards.find((card) => card.route.anomalous) ?? null;
+  const shown = recommendation ?? selectedCard;
+  const panelVerdict = shown?.route.available ? shown.verdict : null;
+  const meterDeviation = shown?.route.deviation ?? null;
 
   return (
     <div>
@@ -301,7 +378,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
         </section>
 
         <div className="space-y-4">
-          {panelVerdict ? (
+          {panelVerdict && !shown ? (
             <section className={`rounded-3xl border p-4 ${TONE[panelVerdict.level]}`}>
               <p className="text-xs uppercase tracking-[0.2em]">Guard</p>
               <h2 className="font-display text-4xl">{verdictHeadline(panelVerdict.level)}</h2>
@@ -341,7 +418,23 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
             </p>
           ) : null}
 
-          <div className="grid gap-3 xl:grid-cols-3">
+          {shown?.route.available ? (
+            <Recommendation
+              route={shown.route}
+              verdict={shown.verdict}
+              threshold={threshold}
+              deviation={meterDeviation}
+              currency={currency}
+              fx={routes?.fx ?? { brl: 0, mxn: 0 }}
+              busy={busy}
+              connected={Boolean(wallet.connected)}
+              onBuy={() => void buy(shown.route, shown.verdict)}
+            />
+          ) : null}
+          <button type="button" onClick={() => setCompare((value) => !value)} className="text-sm text-lime underline">
+            {compare ? "Hide the other routes" : "Compare all routes"}
+          </button>
+          {compare ? <div className="grid gap-3 xl:grid-cols-3">
             {cards.map(({ route, verdict }) => {
               const fx = routes?.fx ?? { brl: 0, mxn: 0 };
               const local = route.effUsd != null ? usdToLocal(route.effUsd, currency === "USD" ? "BRL" : currency, fx) : null;
@@ -452,7 +545,7 @@ export function BuyDesk({ asset }: { asset: AssetView }) {
                 </article>
               );
             })}
-          </div>
+          </div> : null}
           <p className="text-xs text-mute">
             <a className="underline decoration-lime/50" href="https://www.coingecko.com/en/api">Data by CoinGecko API</a>
             {version.pool.source === "geckoterminal" || version.pool.source === "recorded" ? " · Powered by GeckoTerminal" : ""}. A Rift quote is indicative and has no slippage cap.

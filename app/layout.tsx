@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>
         <Providers>
           <Header />
-          <main className="mx-auto min-h-[70vh] max-w-6xl px-4 py-8">{children}</main>
+          <main className="mx-auto min-h-[70vh] max-w-7xl px-4 py-8">{children}</main>
           <Footer />
         </Providers>
       </body>
