@@ -1,0 +1,22 @@
+title = "FairFill secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders, public Solana mints, and the recorded public-data bundle"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.next/''',
+  '''fixtures/recorded/bundle\.json''',
+  '''pnpm-lock\.yaml''',
+]
+regexes = [
+  '''replace-with-a-long-random-string''',
+  '''dev-snapshot-secret-not-for-production''',
+  '''EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v''',
+  '''So11111111111111111111111111111111111111112''',
+  '''XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB''',
+  '''KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo''',
+  '''TSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S''',
+]

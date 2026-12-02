@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 420px at 0% -10%, rgba(223, 245, 106, 0.12), transparent 55%),
+    radial-gradient(700px 380px at 100% 0%, rgba(125, 255, 161, 0.07), transparent 50%),
+    #10140f;
+  color: #e7f0e4;
+}
+
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(223, 245, 106, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(223, 245, 106, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(to bottom, black, transparent 80%);
+}
+
+::selection {
+  background: #dff56a;
+  color: #10140f;
+}
+
+input[type="range"] {
+  accent-color: #dff56a;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
