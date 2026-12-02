@@ -86,6 +86,17 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
       >
         {copied ? "Summary copied" : "Copy summary"}
       </button>
+      <button
+        type="button"
+        className="ml-2 mt-6 rounded-full border border-lime px-4 py-2 text-sm text-lime"
+        onClick={() => {
+          const url = window.location.href;
+          if (navigator.share) void navigator.share({ title: "FairFill receipt", url });
+          else void navigator.clipboard.writeText(url);
+        }}
+      >
+        Share link
+      </button>
       <p className="mt-4 text-xs text-mute">{receipt.disclaimer}</p>
       <p className="text-xs text-mute">
         <a className="underline" href="https://www.coingecko.com/en/api">

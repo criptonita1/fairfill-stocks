@@ -71,6 +71,32 @@ export function searchCatalog(items: CatalogItem[], query: string, limit = 12): 
   return scored.slice(0, limit).map((row) => row.item);
 }
 
+export type RwaMarket = {
+  id: string;
+  symbol: string;
+  name: string;
+  asset_type?: string;
+  image?: string;
+  tokenized_market_data?: {
+    current_price?: number;
+    total_volume?: number;
+    price_change_percentage_24h?: number;
+  } | null;
+};
+
+export async function getRwaMarkets(page: number): Promise<{ rows: RwaMarket[]; recorded: boolean }> {
+  if (dataMode() === "replay") return { rows: [], recorded: true };
+  try {
+    const rows = await cached(`cg:markets:${page}`, 5 * 60 * 1000, () =>
+      cgGet<RwaMarket[]>(`/rwas/markets?per_page=250&page=${page}`),
+    );
+    return { rows, recorded: false };
+  } catch (error) {
+    if (dataMode() === "live") throw error;
+    return { rows: [], recorded: true };
+  }
+}
+
 export async function getRwa(id: string): Promise<{ rwa: RwaPayload; recorded: boolean }> {
   const recorded = recordedBundle().rwas as unknown as Record<string, RwaPayload>;
   if (dataMode() === "replay") {

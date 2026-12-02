@@ -73,12 +73,11 @@ export async function readYahoo(ticker: string): Promise<{ data: YahooRead | nul
   }
 }
 
-export async function readHyperliquid(ticker: string): Promise<{ price: number | null; recorded: boolean }> {
-  const symbol = ticker.toUpperCase();
+export async function hyperliquidBook(): Promise<{ prices: Record<string, number>; recorded: boolean }> {
   const recordedMap = recordedBundle().refs.hyperliquid as Record<string, number>;
-  if (dataMode() === "replay") return { price: recordedMap[symbol] ?? null, recorded: recordedMap[symbol] != null };
+  if (dataMode() === "replay") return { prices: recordedMap, recorded: true };
   try {
-    const map = await cached("hl:xyz", 15_000, async () => {
+    const map = await cached("hl:xyz", 20_000, async () => {
       const payload = await fetchJson<[{ universe: { name: string }[] }, { oraclePx?: string }[]]>(
         "https://api.hyperliquid.xyz/info",
         {
@@ -97,11 +96,17 @@ export async function readHyperliquid(ticker: string): Promise<{ price: number |
       });
       return out;
     });
-    return { price: map[symbol] ?? null, recorded: false };
+    return { prices: map, recorded: false };
   } catch (error) {
     if (dataMode() === "live") throw error;
-    return { price: recordedMap[symbol] ?? null, recorded: recordedMap[symbol] != null };
+    return { prices: recordedMap, recorded: true };
   }
+}
+
+export async function readHyperliquid(ticker: string): Promise<{ price: number | null; recorded: boolean }> {
+  const book = await hyperliquidBook();
+  const price = book.prices[ticker.toUpperCase()] ?? null;
+  return { price, recorded: book.recorded && price != null };
 }
 
 export async function resolveReference(input: {
