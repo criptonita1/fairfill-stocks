@@ -1,1 +1,94 @@
-# fairfill-stocks
+# FairFill Stocks
+
+See every tokenized version of a US stock on Solana, compare what a route actually costs against a reference price, and refuse the trade when it is too expensive.
+
+Hackathon: CoinGecko “Long Tail” × Superteam, Trading track. This repository was created for the hackathon. Nothing in it comes from an older project.
+
+## Setup
+
+```bash
+pnpm i
+cp .env.example .env.local
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Search `TSLA`.
+
+No API key is required to boot. Leave `COINGECKO_API_KEY` empty and the server uses keyless CoinGecko endpoints (`/rwas`, `/coins`, `/simple/price`) plus the public GeckoTerminal pools API. If a call fails, the server falls back to labeled recorded fixtures in `fixtures/recorded/bundle.json` (captured 1 Dec 2026, public data only). The UI says when a figure is recorded.
+
+To use the hackathon Demo key, put it only in `.env.local` (never commit it):
+
+```bash
+COINGECKO_API_KEY=your-demo-api-key
+COINGECKO_BASE_URL=https://api.coingecko.com/api/v3
+COINGECKO_KEY_HEADER=x-cg-demo-api-key
+```
+
+A Pro / Analyst key uses a different host and header. Change only those two variables:
+
+```bash
+COINGECKO_BASE_URL=https://pro-api.coingecko.com/api/v3
+COINGECKO_KEY_HEADER=x-cg-pro-api-key
+```
+
+`JUPITER_API_KEY` and `RIFT_API_KEY` are optional. Without them the public rate limits apply. `FAIRFILL_DATA_MODE=replay` forces the recorded fixtures. `SOLANA_RPC_URL` and `SNAPSHOT_SECRET` stay on the server. Set a real `SNAPSHOT_SECRET` before deploying.
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm build
+pnpm scan-secrets
+```
+
+Secret scanning also runs in GitHub Actions via [gitleaks](https://github.com/gitleaks/gitleaks) plus `scripts/scan_secrets.py`. To use the script as a pre-commit hook: `ln -sf ../../scripts/scan-secrets.sh .git/hooks/pre-commit`.
+
+## How CoinGecko API is used
+
+The key is read on the server from `COINGECKO_API_KEY` and sent as `x-cg-demo-api-key` (or `x-cg-pro-api-key` if you switch the header). The browser never calls CoinGecko.
+
+| Endpoint | What it decides |
+|---|---|
+| `GET /rwas/list` | Search. Symbol and name match against the RWA catalog. |
+| `GET /rwas/{id}?tokens=true&tokenized_market_data=true` | Which tokenized versions exist, the Solana mint (`platforms.solana`), the issuer, and the tokenized consensus price. That consensus is not the stock price. If it is the only reference, the guard cannot return OK. |
+| `GET /coins/{coinId}` | Solana decimals (`detail_platforms.solana.decimal_place`), with the mint account as the on-chain source when RPC answers. |
+| `GET /simple/price` | USD price of the asset you pay with (USDC, SOL, ETH, BTC) and the USDT FX rate into BRL and MXN. |
+| `GET /onchain/networks/solana/tokens/{mint}/pools` | Pool liquidity, 24h volume, and pool price when an API key is present. Without a key this returns 401, and the same schema is read from GeckoTerminal (`Powered by GeckoTerminal`). |
+
+Screens that show market data include the line **Data by CoinGecko API**, linking to <https://www.coingecko.com/en/api>. This project is not a partner of CoinGecko and is not endorsed by CoinGecko.
+
+## How Solana is used
+
+- Phantom, through the Solana wallet adapter, signs a Jupiter Swap API v2 transaction. The app never holds a private key and never broadcasts by itself. The signed transaction is posted to Jupiter `/execute` by the server.
+- The server reads the Token-2022 mint (`scaledUiAmount` multiplier, `pausableConfig`, `defaultAccountState`) over `SOLANA_RPC_URL` so the fair-price formula uses the on-chain multiplier and can block a paused or frozen mint.
+- A Rift order, when the guard allows it, delivers to the connected Solana address. The user deposits from whatever wallet they already have. This app does not create an order unless the server-side guard is not BLOCK.
+- There is no project-owned program and no custodial address.
+
+## Screenshots
+
+Taken against live data on 1 Dec 2026, after the cash session (extended hours). The receipt frame is produced when a wallet signs; it is not included here because this environment does not sign transactions.
+
+![Home](docs/screenshots/01-home.png)
+
+![TSLA versions](docs/screenshots/02-versions.png)
+
+![Guard blocking Ondo](docs/screenshots/03-guard.png)
+
+![Home on a phone](docs/screenshots/03-mobile.png)
+
+## Disclosure
+
+O autor, João Kury, trabalha em Business Development na Rift (rift.trade), cuja API é uma das rotas comparadas. A Rift é tratada como mais um provedor: sem taxa de integrador, sem ordem de preferência além do custo, e a cotação da Rift é submetida ao mesmo guard.
+
+The same text is on the methodology page.
+
+## What is real, what is mocked
+
+Live, when the network answers: CoinGecko catalog and asset payload, GeckoTerminal pools, Yahoo chart, Hyperliquid oracle, xStocks multiplier and trading period, Solana mint account, Jupiter `/order` quote, Rift `/quote`.
+
+The Jupiter buy path asks Phantom to sign and then calls Jupiter `/execute`. The Rift buy path calls `POST /order` only after the guard passes. This repository’s tests never sign and never create an order. Do not point the app at a funded wallet unless you mean to trade. The order cap defaults to US$ 500 (`MAX_ORDER_USD`).
+
+Recorded fixtures cover the Tesla catalog entry, a few other RWA payloads, pool snapshots, and one Jupiter/Rift quote around US$ 100 of TSLAx. They are scaled for other sizes and labeled in the UI. A recorded quote cannot open a Rift order.
+
+## License
+
+[MIT](LICENSE)
