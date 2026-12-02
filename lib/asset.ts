@@ -84,13 +84,13 @@ async function buildVersion(token: RwaToken, mint: string, refUsd: number | null
 export async function getAsset(idOrSymbol: string): Promise<AssetView> {
   const catalog = await getCatalog();
   const match = resolveCatalogId(catalog.items, idOrSymbol);
-  if (!match) throw new AppError(404, "NOT_FOUND", "Ativo não encontrado no catálogo de RWA da CoinGecko.");
+  if (!match) throw new AppError(404, "NOT_FOUND", "That asset is not in CoinGecko's RWA catalog.");
 
   let rwaResult;
   try {
     rwaResult = await getRwa(match.id);
   } catch {
-    throw new AppError(404, "NOT_FOUND", "Não foi possível carregar as versões deste ativo.");
+    throw new AppError(404, "NOT_FOUND", "Could not load the tokenized versions of this asset.");
   }
 
   const rwa = rwaResult.rwa;

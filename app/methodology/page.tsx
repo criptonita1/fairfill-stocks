@@ -1,63 +1,63 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Como calculamos" };
+export const metadata: Metadata = { title: "How we calculate" };
 
 export default function MethodologyPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-6 text-[15px] leading-relaxed">
-      <p className="text-xs uppercase tracking-[0.2em] text-lime">Metodologia e divulgação</p>
-      <h1 className="font-display text-4xl sm:text-5xl">Como o preço justo é calculado</h1>
+      <p className="text-xs uppercase tracking-[0.2em] text-lime">Methodology and disclosure</p>
+      <h1 className="font-display text-4xl sm:text-5xl">How the fair price is calculated</h1>
       <p>
-        O FairFill compara o que você paga para receber um token de ação na Solana com o preço da ação de referência. Informação de preço, não é recomendação de investimento. Emissores como xStocks/Backed e Ondo têm restrições geográficas e de elegibilidade. Este app não afirma que você pode comprar.
+        FairFill compares what you pay to receive a tokenized stock on Solana with a reference price for the underlying stock. This is price information, not a recommendation to buy. Issuers such as xStocks/Backed and Ondo have geographic and eligibility limits. This app does not say that you are allowed to buy.
       </p>
 
       <section className="space-y-2">
-        <h2 className="font-display text-2xl">Fórmulas</h2>
-        <p>Ações equivalentes: quantidade bruta recebida ÷ 10^decimais × multiplicador do mint. No Token-2022 o saldo bruto não muda; o saldo escalado é o que equivale a ações. Por isso o preço justo de 1 token bruto é a referência vezes o multiplicador.</p>
-        <p>O multiplicador efetivo vem da extensão scaledUiAmountConfig. Se o relógio já passou do timestamp novo, vale o multiplicador novo. A API pública da xStocks serve de conferência e de fallback.</p>
-        <p>Custo em dólar: valor de entrada × preço CoinGecko do ativo pago. Preço efetivo por ação: custo ÷ ações equivalentes. Desvio: efetivo ÷ referência − 1. O câmbio para real ou peso cancela no desvio percentual e só muda a exibição.</p>
-        <p>Na tela da versão, o prêmio do pool é o preço do pool de maior liquidez ÷ (referência × multiplicador) − 1. Sem o multiplicador, um dividendo vira “prêmio” falso — no KOx a conta sem multiplicador mostrava cerca de +2%, e com o multiplicador o pool fica em linha com a ação.</p>
+        <h2 className="font-display text-2xl">Formulas</h2>
+        <p>Share-equivalents received: raw amount out ÷ 10^decimals × the mint multiplier. On Token-2022 the raw balance does not change; the scaled balance is what maps to shares. So the fair price of one raw token is the reference times the multiplier.</p>
+        <p>The effective multiplier comes from the scaledUiAmountConfig extension. After the new timestamp, the new multiplier applies. The public xStocks API is a cross-check and a fallback.</p>
+        <p>Cost in dollars: input amount × the CoinGecko price of the asset you pay with. Effective price per share: cost ÷ share-equivalents. Deviation: effective ÷ reference − 1. FX into BRL or MXN cancels in the percent deviation and only changes the display.</p>
+        <p>On the version screen, the pool premium is the deepest pool&apos;s price ÷ (reference × multiplier) − 1. Without the multiplier, a dividend looks like a fake premium — on KOx, ignoring the multiplier showed about +2%, and applying it put the pool back in line with the stock.</p>
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-2xl">De onde vem a referência</h2>
+        <h2 className="font-display text-2xl">Where the reference comes from</h2>
         <ol className="list-decimal space-y-2 pl-5">
-          <li>Último negócio do gráfico público do Yahoo, se tiver no máximo 10 minutos no pregão ou no horário estendido. Fonte não oficial.</li>
-          <li>Oracle do perp HIP-3 da Hyperliquid (xyz:TICKER), rotulado como proxy, quando o Yahoo está velho ou o mercado está fechado.</li>
-          <li>Pyth Hermes só se existir PYTH_API_KEY. Desligado por padrão.</li>
-          <li>Consenso tokenizado da CoinGecko, por último. Isso é a média dos tokens, não o preço da ação. Sozinho, o guard no máximo avisa — nunca dá OK.</li>
+          <li>Last print on the public Yahoo chart, if it is at most 10 minutes old during the regular or extended session. Unofficial source.</li>
+          <li>Hyperliquid HIP-3 perp oracle (xyz:TICKER), labeled as a proxy, when Yahoo is stale or the market is closed.</li>
+          <li>Pyth Hermes only if PYTH_API_KEY is set. Off by default.</li>
+          <li>CoinGecko tokenized consensus, last. That is the average of the tokens, not the stock. Alone, the guard warns at most — it never returns OK.</li>
         </ol>
-        <p>Se as fontes divergem mais de 1,5%, o guard avisa referência incerta. A fase do mercado usa o calendário NYSE 2026 em America/New_York, cruzado com o período do Yahoo e, para xStocks, com a API do emissor. Fora do pregão o veredito é no mínimo um aviso: prêmio não é necessariamente erro.</p>
+        <p>If sources disagree by more than 1.5%, the guard warns that the reference is uncertain. Market phase uses the 2026 NYSE calendar in America/New_York, crossed with Yahoo&apos;s session and, for xStocks, the issuer API. Off the regular session the verdict is at least a warning: a premium is not automatically a mistake.</p>
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-2xl">O guard</h2>
-        <p>O botão na tela só reflete a conta. Quem decide é o servidor, de novo, antes de devolver a transação do Jupiter ou de criar a ordem na Rift. Bloqueio não tem um ignorar escondido. Dá para subir o limite (0,1% a 5%) e esse número vai para o recibo.</p>
-        <p>Bloqueia desvio acima do limite, pool com liquidez somada dos cinco maiores abaixo de US$ 20 mil ou ordem maior que 2% da liquidez, multiplicador que muda em 15 minutos, mint pausado, negociação suspensa ou conta padrão congelada, e cotação expirada. Avisa pool abaixo de US$ 100 mil, volume 24h abaixo de US$ 10 mil, horário estendido ou fechado, e referência incerta. Fora do horário, o próprio motivo de horário só bloqueia se o desvio passar do limite mais 1 ponto percentual.</p>
+        <h2 className="font-display text-2xl">The guard</h2>
+        <p>The button on screen only reflects the math. The server decides again before it returns a Jupiter transaction or creates a Rift order. A block has no hidden override. You can raise the limit (0.1% to 5%) and that number is written on the receipt.</p>
+        <p>It blocks deviation above the limit, pool liquidity (sum of the five deepest pools) under $20k or an order larger than 2% of liquidity, a multiplier that changes within 15 minutes, a paused mint, a trading halt, a frozen default account, and an expired quote. It warns on liquidity under $100k, 24h volume under $10k, extended or closed hours, and an uncertain reference. Off hours, the hours reason itself blocks only if deviation exceeds the limit plus 1 percentage point.</p>
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-2xl">De onde vem o dinheiro</h2>
-        <p>A comparação não é “Rift contra Jupiter”. São dois pontos de partida. “Já na Solana (USDC) via Jupiter” é o swap local, para quem já tem o dinheiro na Solana. “Vindo da Base, da Ethereum ou do Bitcoin via Rift (cross-chain)” é o mesmo token quando o dinheiro ainda está em outra rede. Numa cotação saudável, a diferença entre as duas é sobretudo o custo de trazer os fundos. A Rift pode usar o Jupiter na perna Solana; não são agregadores rivais do mesmo saldo.</p>
+        <h2 className="font-display text-2xl">Where the money starts</h2>
+        <p>The comparison is not “Rift versus Jupiter”. They are two starting points. “Already on Solana (USDC) via Jupiter” is the local swap, for funds that are already on Solana. “Coming from Base, Ethereum, or Bitcoin via Rift (cross-chain)” is the same token when the money is still on another chain. On a healthy quote, the gap is mainly the cost of bringing the funds over. Rift can use Jupiter on the Solana leg. They are not rival aggregators of the same balance.</p>
         <p>
-          A página pública{" "}
+          The public page{" "}
           <a className="underline" href="https://www.rift.trade/docs">
             What is Rift
           </a>{" "}
-          lista a Solana entre as redes e, entre os venues, Jupiter, Orca, Raydium, Meteora, Pump, OKX e Titan, além de pontes como CCTP, Mayan, Li.fi, Relay, Across e Layerswap. A{" "}
+          lists Solana among supported chains and, among venues, Jupiter, Orca, Raydium, Meteora, Pump, OKX, and Titan, plus bridges such as CCTP, Mayan, Li.fi, Relay, Across, and Layerswap. The{" "}
           <a className="underline" href="https://www.rift.trade/docs/api/get-a-quote">
-            referência de cotação
+            quote reference
           </a>{" "}
-          não afirma que toda perna Solana passa pelo Jupiter. O que vale para uma ordem é o campo <span className="font-mono text-sm">route</span>, e cada perna traz o <span className="font-mono text-sm">venue</span> usado. Esta tela mostra esses nomes. Em cotações ao vivo que vimos, a perna Solana veio marcada como <span className="font-mono text-sm">jupiter</span> depois de uma ponte (por exemplo <span className="font-mono text-sm">cctp_fast</span>).
+          does not say that every Solana leg goes through Jupiter. What matters for a given quote is the <span className="font-mono text-sm">route</span> field: each leg names the <span className="font-mono text-sm">venue</span> that ran. This screen shows those names. On live quotes we observed, the Solana leg was labeled <span className="font-mono text-sm">jupiter</span> after a bridge (for example <span className="font-mono text-sm">cctp_fast</span>).
         </p>
-        <p>Jupiter Swap API v2 monta só a perna local. A taxa de plataforma já entra no que você recebe. Não há conta de referência nem taxa de integrador. A cotação da Rift é indicativa e não tem slippage máximo, então o guard roda antes de criar a ordem. A própria Rift informa cerca de 1,1% de reembolsos e não há, aqui, auditoria de terceiros para citar. Sem promessa de execução.</p>
-        <p>Quando a quantidade da Rift fica abaixo da metade do que o Jupiter local entrega para o mesmo valor — o caso medido da TSLAon, cerca de 0,064 token contra cerca de 0,236 — a carta deixa de ser uma rota normal. Ela aparece como “Cotação anômala, bloqueada”, com o motivo, e o servidor não monta a ordem.</p>
+        <p>Jupiter Swap API v2 builds only the local leg. The platform fee is already inside what you receive. There is no referral account and no integrator fee. A Rift quote is indicative and has no slippage cap, so the guard runs before an order is created. Rift itself reports about 1.1% of orders refunded, and this page has no third-party audit to cite. No promise of execution.</p>
+        <p>When a Rift fill is under half of what the local Jupiter swap returns for the same dollars — the measured TSLAon case, about 0.064 token versus about 0.236 — the card stops being a normal route. It is labeled “Anomalous quote, blocked”, with the reason, and the server will not build the order.</p>
       </section>
 
       <section className="space-y-2 rounded-3xl border border-line bg-panel p-4">
-        <h2 className="font-display text-2xl">Divulgação</h2>
+        <h2 className="font-display text-2xl">Disclosure</h2>
         <p>
-          O autor, João Kury, trabalha em Business Development na Rift (rift.trade), cuja API é uma das rotas comparadas. A Rift é tratada como mais um provedor: sem taxa de integrador, sem ordem de preferência além do custo, e a cotação da Rift é submetida ao mesmo guard.
+          The author, João Kury, works in Business Development at Rift (rift.trade), whose API is one of the routes compared. Rift is treated as just another provider: no integrator fee, no preference beyond cost, and the Rift quote is submitted to the same guard.
         </p>
       </section>
 
@@ -65,7 +65,7 @@ export default function MethodologyPage() {
         <a className="underline decoration-lime/60" href="https://www.coingecko.com/en/api">
           Data by CoinGecko API
         </a>
-        . Onde a liquidez do pool vem do endpoint público equivalente, Powered by GeckoTerminal. Este projeto não é parceiro nem endossado pela CoinGecko.
+        . When pool liquidity comes from the public GeckoTerminal endpoint instead of CoinGecko onchain, the screen also says Powered by GeckoTerminal. This project is not a partner of CoinGecko and is not endorsed by CoinGecko.
       </p>
     </article>
   );

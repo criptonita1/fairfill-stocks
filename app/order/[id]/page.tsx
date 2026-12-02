@@ -38,13 +38,13 @@ export default function OrderPage() {
       try {
         const response = await fetch(`/api/rift/order/${id}`);
         const body = (await response.json()) as OrderPayload;
-        if (!response.ok) throw new Error(body.error || "Falha ao ler a ordem");
+        if (!response.ok) throw new Error(body.error || "Could not read the order");
         if (!stop) {
           setData(body);
           setError(null);
         }
       } catch (err) {
-        if (!stop) setError(err instanceof Error ? err.message : "Falha ao ler a ordem");
+        if (!stop) setError(err instanceof Error ? err.message : "Could not read the order");
       }
     }
     void pull();
@@ -66,7 +66,7 @@ export default function OrderPage() {
   async function makeReceipt() {
     const raw = localStorage.getItem(`ff:rift:${id}`);
     if (!raw) {
-      setError("Sem a cotação desta ordem neste navegador. O recibo precisa do snapshot guardado na criação.");
+      setError("This browser does not have the quote for this order. The receipt needs the snapshot saved when it was created.");
       return;
     }
     const saved = JSON.parse(raw) as { snapshotToken: string; thresholdPct: number };
@@ -86,13 +86,13 @@ export default function OrderPage() {
         }),
       });
       const body = (await response.json()) as { receipt?: { id: string }; token?: string; error?: string };
-      if (!response.ok || !body.receipt || !body.token) throw new Error(body.error || "Falha ao gravar o recibo");
+      if (!response.ok || !body.receipt || !body.token) throw new Error(body.error || "Could not save the receipt");
       const stored = JSON.parse(localStorage.getItem("ff:receipts") || "[]") as unknown[];
       stored.unshift(body.receipt);
       localStorage.setItem("ff:receipts", JSON.stringify(stored.slice(0, 20)));
       router.push(`/receipt/${body.receipt.id}?t=${encodeURIComponent(body.token)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao gravar o recibo");
+      setError(err instanceof Error ? err.message : "Could not save the receipt");
     } finally {
       setMaking(false);
     }
@@ -101,22 +101,22 @@ export default function OrderPage() {
   return (
     <div className="mx-auto max-w-xl">
       <Link href="/" className="text-sm text-mute">
-        ← Início
+        ← Home
       </Link>
-      <p className="mt-4 text-xs uppercase tracking-[0.2em] text-lime">Ordem Rift</p>
-      <h1 className="font-display text-4xl">{status ?? "consultando…"}</h1>
+      <p className="mt-4 text-xs uppercase tracking-[0.2em] text-lime">Rift order</p>
+      <h1 className="font-display text-4xl">{status ?? "checking…"}</h1>
       <p className="mt-2 text-mute">{data?.message}</p>
       {error ? <p className="mt-3 text-sm text-coral">{error}</p> : null}
       <p className="mt-4 break-all text-xs text-mute">id {id}</p>
 
       {address ? (
         <section className="mt-6 rounded-3xl border border-line bg-panel p-4">
-          <p className="text-sm text-mute">Envie o valor exato para este endereço. A cotação é indicativa e não tem slippage máximo.</p>
+          <p className="text-sm text-mute">Send the exact amount to this address. The quote is indicative and has no slippage cap.</p>
           <p className="num mt-3 font-display text-3xl">{data?.order?.amount_in}</p>
           <p className="mt-2 break-all text-sm">{address}</p>
-          {data?.order?.deposit_deadline ? <p className="mt-2 text-sm text-mute">Prazo {data.order.deposit_deadline}</p> : null}
-          {data?.order?.to_address ? <p className="text-sm text-mute">Destino Solana {data.order.to_address}</p> : null}
-          {qr ? <img src={qr} alt="QR do endereço de depósito" className="mt-4 w-48 rounded-xl bg-paper p-2" /> : null}
+          {data?.order?.deposit_deadline ? <p className="mt-2 text-sm text-mute">Deadline {data.order.deposit_deadline}</p> : null}
+          {data?.order?.to_address ? <p className="text-sm text-mute">Solana destination {data.order.to_address}</p> : null}
+          {qr ? <img src={qr} alt="QR code of the deposit address" className="mt-4 w-48 rounded-xl bg-paper p-2" /> : null}
         </section>
       ) : null}
 
@@ -127,10 +127,10 @@ export default function OrderPage() {
           onClick={() => void makeReceipt()}
           className="mt-6 rounded-full bg-lime px-4 py-2 font-semibold text-ink disabled:opacity-50"
         >
-          {making ? "Gerando…" : "Gerar recibo"}
+          {making ? "Building…" : "Build receipt"}
         </button>
       ) : (
-        <p className="mt-6 text-sm text-mute">Atualizando a cada 5 segundos.</p>
+        <p className="mt-6 text-sm text-mute">Refreshing every 5 seconds. This page does not create an order.</p>
       )}
       <p className="mt-6 text-xs text-mute">
         <a className="underline" href="https://www.coingecko.com/en/api">

@@ -8,12 +8,12 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     if (!rateLimit(`jup-exec:${clientIp(request)}`, 12, 60_000)) {
-      throw new AppError(429, "RATE", "Muitas execuções. Espere um instante.");
+      throw new AppError(429, "RATE", "Too many executions. Wait a moment.");
     }
     const body = jupiterExecuteSchema.parse(await request.json());
     const { snap } = await assertTradable(body.snapshotToken, body.thresholdPct);
     if (snap.provider !== "jupiter" || snap.comparison) {
-      throw new AppError(400, "PROVIDER", "Esta cotação não pode ser executada no Jupiter.");
+      throw new AppError(400, "PROVIDER", "This quote cannot be executed on Jupiter.");
     }
     const result = await jupiterExecute({
       signedTransaction: body.signedTransaction,
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return Response.json(result);
   } catch (error) {
     if (error instanceof Error && error.name === "ZodError") {
-      return Response.json({ error: "Pedido inválido.", code: "VALIDATION" }, { status: 400 });
+      return Response.json({ error: "Invalid request.", code: "VALIDATION" }, { status: 400 });
     }
     return jsonError(error);
   }

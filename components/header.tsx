@@ -11,14 +11,14 @@ export function Header() {
   const { currency, setCurrency } = usePrefs();
   return (
     <header className="sticky top-0 z-20 border-b border-white/10 bg-[#10140f]/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-lime text-lg font-black text-ink">F</span>
           <span className="font-display text-xl leading-none">FairFill</span>
         </Link>
-        <nav className="flex items-center gap-2 sm:gap-3">
-          <Link href="/methodology" className="hidden text-sm text-mute hover:text-paper sm:inline">
-            Como calculamos
+        <nav className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+          <Link href="/methodology" className="text-sm text-mute hover:text-paper">
+            Method
           </Link>
           <div className="flex rounded-full border border-line p-0.5 text-xs">
             {CURRENCIES.map((item) => (

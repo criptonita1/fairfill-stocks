@@ -9,15 +9,15 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     if (!rateLimit(`rift-order:${clientIp(request)}`, 8, 60_000)) {
-      throw new AppError(429, "RATE", "Muitos pedidos. Espere um instante.");
+      throw new AppError(429, "RATE", "Too many requests. Wait a moment.");
     }
     const body = riftOrderSchema.parse(await request.json());
     const { snap, verdict } = await assertTradable(body.snapshotToken, body.thresholdPct);
     if (snap.provider !== "rift" && snap.provider !== "rift-restricted") {
-      throw new AppError(400, "PROVIDER", "Esta cotação não é da Rift.");
+      throw new AppError(400, "PROVIDER", "This quote is not a Rift quote.");
     }
     if (!snap.quoteId || snap.recorded) {
-      throw new AppError(409, "RECORDED", "Amostra gravada não abre ordem real. Atualize a cotação ao vivo.");
+      throw new AppError(409, "RECORDED", "A recorded sample cannot open a real order. Refresh a live quote.");
     }
     try {
       const order = await riftCreateOrder({
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       return Response.json({ order, verdict });
     } catch (error) {
       if (error instanceof HttpError) {
-        let message = "A Rift não criou a ordem.";
+        let message = "Rift did not create the order.";
         try {
           const parsed = JSON.parse(error.body) as { error?: string };
           if (parsed.error) message = parsed.error;
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     if (error instanceof Error && error.name === "ZodError") {
-      return Response.json({ error: "Pedido inválido.", code: "VALIDATION" }, { status: 400 });
+      return Response.json({ error: "Invalid request.", code: "VALIDATION" }, { status: 400 });
     }
     return jsonError(error);
   }

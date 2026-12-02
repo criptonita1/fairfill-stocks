@@ -22,10 +22,10 @@ export function cgConfig() {
       throw new Error("host");
     }
   } catch {
-    throw new Error("COINGECKO_BASE_URL precisa ser o host Demo ou Pro da CoinGecko");
+      throw new Error("COINGECKO_BASE_URL must be the CoinGecko Demo or Pro host");
   }
   if (!CG_HEADERS.has(keyHeader)) {
-    throw new Error("COINGECKO_KEY_HEADER precisa ser x-cg-demo-api-key ou x-cg-pro-api-key");
+    throw new Error("COINGECKO_KEY_HEADER must be x-cg-demo-api-key or x-cg-pro-api-key");
   }
   return {
     baseUrl,
@@ -43,7 +43,7 @@ export function snapshotSecret(): string {
   const secret = process.env.SNAPSHOT_SECRET?.trim();
   if (secret && secret !== "replace-with-a-long-random-string") return secret;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("Defina SNAPSHOT_SECRET no ambiente de produção");
+    throw new Error("Set SNAPSHOT_SECRET in the production environment");
   }
   return "dev-snapshot-secret-not-for-production";
 }
@@ -51,8 +51,8 @@ export function snapshotSecret(): string {
 export function solanaRpcUrl(): string {
   const raw = process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
   const url = new URL(raw);
-  if (url.protocol !== "https:") throw new Error("SOLANA_RPC_URL precisa ser HTTPS");
-  if (isPrivateHost(url.hostname)) throw new Error("SOLANA_RPC_URL não pode apontar para rede local");
+  if (url.protocol !== "https:") throw new Error("SOLANA_RPC_URL must be HTTPS");
+  if (isPrivateHost(url.hostname)) throw new Error("SOLANA_RPC_URL cannot point at a private network");
   return url.toString();
 }
 

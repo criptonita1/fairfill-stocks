@@ -11,16 +11,16 @@ export function Footer({ geckoTerminal = false }: { geckoTerminal?: boolean }) {
             </a>
             {geckoTerminal ? <span> · Powered by GeckoTerminal</span> : null}
           </p>
-          <p>Informação de preço, não é recomendação de investimento.</p>
+          <p>Price information, not a recommendation to buy.</p>
         </div>
         <p className="max-w-md sm:text-right">
-          João Kury trabalha em Business Development na{" "}
+          João Kury works in Business Development at{" "}
           <a className="text-paper underline decoration-white/30" href="https://rift.trade">
             Rift
           </a>
-          . A Rift entra como mais uma rota, com o mesmo guard.{" "}
+          . Rift is just another route, under the same guard.{" "}
           <Link href="/methodology" className="text-paper underline decoration-white/30">
-            Divulgação
+            Disclosure
           </Link>
         </p>
       </div>

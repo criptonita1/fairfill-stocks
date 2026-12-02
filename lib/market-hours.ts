@@ -100,7 +100,7 @@ export function phaseFromYahoo(nowSec: number, period: YahooWindows | null | und
 }
 
 export function phaseLabelPt(phase: MarketPhase): string {
-  if (phase === "REGULAR") return "Pregão regular";
-  if (phase === "EXTENDED") return "Horário estendido";
-  return "Mercado fechado";
+  if (phase === "REGULAR") return "Regular session";
+  if (phase === "EXTENDED") return "Extended hours";
+  return "Market closed";
 }

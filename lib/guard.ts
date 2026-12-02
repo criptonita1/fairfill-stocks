@@ -26,7 +26,7 @@ export function evaluateGuard(input: GuardInput): GuardVerdict {
     push(reasons, {
       code: "QUOTE_STALE",
       level: "BLOCK",
-      message: "Cotação expirou. Recote antes de comprar.",
+      message: "Quote expired. Refresh it before buying.",
     });
   }
 
@@ -35,13 +35,13 @@ export function evaluateGuard(input: GuardInput): GuardVerdict {
       push(reasons, {
         code: "DEVIATION",
         level: "BLOCK",
-        message: `Desvio ${formatPct(dev)} vs. justo, acima do limite de ${input.thresholdPct.toLocaleString("pt-BR")}% (${refBit}).`,
+        message: `Deviation ${formatPct(dev)} vs fair, above the ${input.thresholdPct.toLocaleString("en-US")}% limit (${refBit}).`,
       });
     } else if (dev > x / 2) {
       push(reasons, {
         code: "DEVIATION",
         level: "WARN",
-        message: `Desvio ${formatPct(dev)} vs. justo — passou da metade do limite de ${input.thresholdPct.toLocaleString("pt-BR")}% (${refBit}).`,
+        message: `Deviation ${formatPct(dev)} vs fair — past half of the ${input.thresholdPct.toLocaleString("en-US")}% limit (${refBit}).`,
       });
     }
   }
@@ -52,42 +52,41 @@ export function evaluateGuard(input: GuardInput): GuardVerdict {
     if (liq < guardDefaults.thinPoolBlockUsd || orderFrac > guardDefaults.thinPoolOrderFraction) {
       const why =
         liq < guardDefaults.thinPoolBlockUsd
-          ? `liquidez de ${formatUsd(liq, 0)} (abaixo de ${formatUsd(guardDefaults.thinPoolBlockUsd, 0)})`
-          : `a ordem é ${formatPct(orderFrac)} da liquidez de ${formatUsd(liq, 0)}`;
+          ? `liquidity ${formatUsd(liq, 0)} (below ${formatUsd(guardDefaults.thinPoolBlockUsd, 0)})`
+          : `the order is ${formatPct(orderFrac)} of ${formatUsd(liq, 0)} liquidity`;
       push(reasons, {
         code: "THIN_POOL",
         level: "BLOCK",
-        message: `Pool fino: ${why}.`,
+        message: `Thin pool: ${why}.`,
       });
     } else if (
       liq < guardDefaults.thinPoolWarnUsd ||
       (input.volume24hUsd != null && input.volume24hUsd < guardDefaults.thinVolumeWarnUsd)
     ) {
-      const vol =
-        input.volume24hUsd != null ? ` Volume 24h ${formatUsd(input.volume24hUsd, 0)}.` : "";
+      const vol = input.volume24hUsd != null ? ` 24h volume ${formatUsd(input.volume24hUsd, 0)}.` : "";
       push(reasons, {
         code: "THIN_POOL",
         level: "WARN",
-        message: `Liquidez de ${formatUsd(liq, 0)} — o preço do pool pode estar velho.${vol}`,
+        message: `Liquidity ${formatUsd(liq, 0)} — the pool price may be stale.${vol}`,
       });
     }
   } else if (!input.poolsKnown) {
     push(reasons, {
       code: "THIN_POOL",
       level: "WARN",
-      message: "Liquidez dos pools indisponível nesta consulta.",
+      message: "Pool liquidity was unavailable for this check.",
     });
   }
 
   if (input.phase !== "REGULAR") {
     const extreme = dev != null && dev > x + guardDefaults.offHoursExtraBlock;
-    const when = input.phase === "EXTENDED" ? "horário estendido" : "mercado fechado";
+    const when = input.phase === "EXTENDED" ? "Extended hours" : "Market closed";
     push(reasons, {
       code: "OFF_HOURS",
       level: extreme ? "BLOCK" : "WARN",
       message: extreme
-        ? `${when[0]!.toUpperCase()}${when.slice(1)} e desvio ${formatPct(dev!)} acima do limite folgado (${(input.thresholdPct + 1).toLocaleString("pt-BR")}%). Prêmio fora do pregão não é erro pequeno.`
-        : `${when[0]!.toUpperCase()}${when.slice(1)}: a referência da ação não é o pregão regular. Um prêmio aqui pode ser o mercado antecipando a abertura.`,
+        ? `${when} and deviation ${formatPct(dev!)} is above the looser ${(input.thresholdPct + 1).toLocaleString("en-US")}% line. An off-hours premium this large is not a small timing gap.`
+        : `${when}: the stock reference is not the regular session. A premium here can be the token market leaning into the open.`,
     });
   }
 
@@ -96,14 +95,14 @@ export function evaluateGuard(input: GuardInput): GuardVerdict {
       code: "REF_UNCERTAIN",
       level: "WARN",
       message: input.onlyConsensus
-        ? "A única referência é o consenso tokenizado da CoinGecko — preço do mercado dos tokens, não da ação. O guard não emite OK."
-        : "Sem preço de referência da ação. O desvio não pôde ser medido.",
+        ? "The only reference is CoinGecko's tokenized consensus — the token market, not the stock. The guard will not return OK."
+        : "No stock reference price. Deviation could not be measured.",
     });
   } else if (input.refDisagreement != null && input.refDisagreement > guardDefaults.refDisagree) {
     push(reasons, {
       code: "REF_UNCERTAIN",
       level: "WARN",
-      message: `Fontes de referência divergem ${formatPct(input.refDisagreement)}.`,
+      message: `Reference sources disagree by ${formatPct(input.refDisagreement)}.`,
     });
   }
 
@@ -111,20 +110,20 @@ export function evaluateGuard(input: GuardInput): GuardVerdict {
     push(reasons, {
       code: "MULTIPLIER_PENDING",
       level: "BLOCK",
-      message: "O multiplicador do mint muda em até 15 minutos. A xStocks recomenda pausar a compra nessa janela.",
+      message: "The mint multiplier changes within 15 minutes. xStocks recommends pausing buys in that window.",
     });
   }
 
   if (input.paused || input.tradingHalted || input.frozenDefault) {
     const bits = [
-      input.paused ? "mint pausado" : null,
-      input.tradingHalted ? "negociação suspensa pelo emissor" : null,
-      input.frozenDefault ? "conta padrão congelada (pode exigir elegibilidade do emissor)" : null,
+      input.paused ? "mint paused" : null,
+      input.tradingHalted ? "issuer halted trading" : null,
+      input.frozenDefault ? "default token account is frozen (the issuer may require eligibility)" : null,
     ].filter(Boolean);
     push(reasons, {
       code: "TOKEN_RESTRICTED",
       level: "BLOCK",
-      message: `Token restrito: ${bits.join("; ")}.`,
+      message: `Restricted token: ${bits.join("; ")}.`,
     });
   }
 
@@ -144,7 +143,7 @@ export function orderAllowed(verdict: GuardVerdict): boolean {
 }
 
 export function verdictHeadline(level: GuardLevel): string {
-  if (level === "BLOCK") return "Bloqueado";
-  if (level === "WARN") return "Atenção";
-  return "Dentro do limite";
+  if (level === "BLOCK") return "Blocked";
+  if (level === "WARN") return "Caution";
+  return "Within the limit";
 }

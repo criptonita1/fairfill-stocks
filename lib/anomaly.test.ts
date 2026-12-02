@@ -9,8 +9,8 @@ describe("cotação anômala", () => {
       localShares: 0.2365,
       deviation: 2.69,
     });
-    expect(reason).toContain("Cotação anômala, bloqueada");
-    expect(reason).toContain("não é o custo de trazer fundos");
+    expect(reason).toContain("Anomalous quote, blocked");
+    expect(reason).toContain("not the cost of bringing funds");
   });
 
   it("não marca o custo pequeno de trazer USDC da Base até TSLAx", () => {

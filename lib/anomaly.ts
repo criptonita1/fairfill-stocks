@@ -17,14 +17,14 @@ export function anomalousFillReason(input: {
   const wild = input.deviation != null && input.deviation > WILD_DEVIATION;
   if (!versusLocal && !versusFair && !wild) return null;
 
-  const parts = ["Cotação anômala, bloqueada."];
+  const parts = ["Anomalous quote, blocked."];
   if (versusLocal && input.localShares != null) {
     parts.push(
-      `Chegam ${formatShares(input.sharesOut)} tokens, menos da metade dos ${formatShares(input.localShares)} que o swap local na Solana entrega para o mesmo valor.`,
+      `You would receive ${formatShares(input.sharesOut)} tokens, less than half of the ${formatShares(input.localShares)} the local Solana swap returns for the same amount.`,
     );
   } else if (input.deviation != null) {
-    parts.push(`O desvio contra o justo é ${formatPct(input.deviation)}.`);
+    parts.push(`Deviation versus fair is ${formatPct(input.deviation)}.`);
   }
-  parts.push("Isso não é o custo de trazer fundos de outra rede.");
+  parts.push("This is not the cost of bringing funds from another chain.");
   return parts.join(" ");
 }

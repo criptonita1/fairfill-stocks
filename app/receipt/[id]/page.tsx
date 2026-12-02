@@ -17,11 +17,11 @@ export default async function ReceiptPage({
     try {
       const receipt = readReceipt(t);
       if (receipt.id !== id) {
-        return <p className="text-coral">O link do recibo não bate com o identificador.</p>;
+        return <p className="text-coral">This receipt link does not match the id.</p>;
       }
       return <ReceiptView receipt={receipt} />;
     } catch {
-      return <p className="text-coral">Assinatura do recibo inválida. Ele pode ter sido alterado.</p>;
+      return <p className="text-coral">The receipt signature is invalid. It may have been changed.</p>;
     }
   }
   return <ReceiptFallback id={id} />;
